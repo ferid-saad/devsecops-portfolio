@@ -3,6 +3,7 @@ const cors = require("cors");
 const profile = require("./data/profile");
 const projects = require("./data/projects");
 const skills = require("./data/skills");
+const { AppError, notFoundHandler, errorHandler } = require("./errors");
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -15,6 +16,7 @@ app.use((req, res, next) => {
   next();
 });
 
+app.use(express.json({ limit: "10kb" }));
 app.get("/", (req, res) => {
   res.json({ name: "DevSecOps Portfolio API", status: "running" });
 });
@@ -57,14 +59,16 @@ app.post("/api/contact", (req, res) => {
   const result = contactSchema.safeParse(req.body);
 
   if (!result.success) {
-    return res.status(400).json({
-      success: false,
-      error: "Données invalides",
-      details: result.error.issues.map((issue) => ({
+      if (!result.success) {
+    throw new AppError(
+      400,
+      "Données invalides",
+      result.error.issues.map((issue) => ({
         field: issue.path.join(".") || "body",
         message: issue.message,
-      })),
-    });
+      }))
+    );
+   }
   }
 
   // On ne journalise pas le contenu du message ni l'e-mail (données personnelles)
@@ -76,9 +80,8 @@ app.post("/api/contact", (req, res) => {
     receivedAt: new Date().toISOString(),
   });
 });
-app.use((req, res) => {
-  res.status(404).json({ error: "Route introuvable" });
-});
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`API démarrée sur le port ${PORT}`);
