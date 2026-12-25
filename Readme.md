@@ -946,6 +946,81 @@ LIMIT 5;
 ```
 ![Validation de la persistance PostgreSQL](images/etape-54-postgresql.png)
 
+## XI. Tests automatisés et validation CI/CD
+
+### Étape 55 : tests automatisés de l'API
+
+Les tests utilisent le module natif `node:test` et `node:assert/strict`.
+
+Fichier : `api/validation/contact.test.js`
+
+Scénarios testés :
+- Acceptation d'un contact valide.
+- Rejet d'un nom trop court.
+- Rejet d'une adresse email invalide.
+- Rejet d'un message trop court.
+- Rejet des champs supplémentaires.
+- Suppression des espaces inutiles.
+- Acceptation du sujet facultatif.
+
+**Résultat : 7 tests réussis, 0 échec.**
+
+Commande :
+
+```powershell
+npm --prefix .\api test
+```
+
+### Étape 56 : intégration continue avec GitHub Actions
+
+Workflow : `.github/workflows/ci.yml`
+
+Déclencheurs :
+- Push sur `activite-4`, `main` et `develop`.
+- Pull Request vers ces branches.
+
+Stages :
+1. Checkout du dépôt.
+2. Configuration de Node.js 24.
+3. Installation des dépendances API.
+4. Exécution des tests API.
+5. Installation des dépendances frontend.
+6. Build de production Next.js.
+
+**Résultat : workflow DevSecOps CI réussi sur GitHub Actions.**
+
+### Étape 57 : intégration continue avec Jenkins
+
+Pipeline défini dans le fichier `Jenkinsfile`.
+
+Stages :
+1. Checkout SCM.
+2. Checkout.
+3. Install API Dependencies.
+4. API Tests.
+5. Install Frontend Dependencies.
+6. Frontend Build.
+
+**Résultat : build Jenkins #7 réussi, avec les six stages validés.**
+
+Correction technique : suppression du BOM UTF-8 au début du Jenkinsfile afin de permettre son interprétation correcte par Jenkins.
+
+### Historique des commits CI/CD
+
+| Commit | Description |
+|---|---|
+| `c381068` | Ajout des tests API et des pipelines CI |
+| `829d1a4` | Correction de l'encodage du Jenkinsfile |
+
+### Bilan de validation
+
+| Élément | Statut |
+|---|---|
+| Tests API | 7/7 réussis |
+| GitHub Actions | Réussi |
+| Jenkins | Build #7 réussi |
+| Build frontend Next.js | Réussi |
+
 ## 👤 Auteur
 
 **Ferid Saad**
