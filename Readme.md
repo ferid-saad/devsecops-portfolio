@@ -964,6 +964,8 @@ Scénarios testés :
 - Acceptation du sujet facultatif.
 
 **Résultat : 7 tests réussis, 0 échec.**
+![Tests automatisés de l'API](images/etape-55-tests.png)
+*Figure : exécution des sept tests automatisés de l'API.*
 
 Commande :
 
@@ -988,6 +990,8 @@ Stages :
 6. Build de production Next.js.
 
 **Résultat : workflow DevSecOps CI réussi sur GitHub Actions.**
+![Pipeline GitHub Actions](images/etape-55-pipeline-github-action.png)
+*Figure : exécution réussie du workflow GitHub Actions.*
 
 ### Étape 57 : intégration continue avec Jenkins
 
@@ -1002,6 +1006,8 @@ Stages :
 6. Frontend Build.
 
 **Résultat : build Jenkins #7 réussi, avec les six stages validés.**
+![Pipeline Jenkins](images/etape-58-pipeline-jenkins.png)
+*Figure : pipeline Jenkins exécuté avec succès (build #7).*
 
 Correction technique : suppression du BOM UTF-8 au début du Jenkinsfile afin de permettre son interprétation correcte par Jenkins.
 
