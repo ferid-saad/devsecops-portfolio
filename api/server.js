@@ -6,6 +6,7 @@ const profile = require("./data/profile");
 const projects = require("./data/projects");
 const skills = require("./data/skills");
 const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
 
 const { contactSchema } = require("./validation/contact");
 const { AppError, notFoundHandler, errorHandler } = require("./errors");
@@ -13,6 +14,26 @@ const { AppError, notFoundHandler, errorHandler } = require("./errors");
 const app = express();
 const PORT = process.env.PORT || 4000;
 app.use(helmet());
+
+// L'API est derrière le serveur Next.js (et, en production, un reverse proxy) :
+// on fait confiance à 1 niveau de proxy pour lire l'adresse IP du visiteur
+app.set("trust proxy", 1);
+
+// Étape 51 : limite d'envoi sur la route de contact
+const contactLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // fenêtre de 15 minutes
+  limit: 5, // 5 requêtes maximum par adresse IP et par fenêtre
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  handler: (req, res, next) =>
+    next(
+      new AppError(
+        429,
+        "Trop de messages envoyés, veuillez réessayer plus tard"
+      )
+    ),
+});
+
 // Middlewares généraux
 app.use(cors());
 app.use(express.json({ limit: "10kb" }));
@@ -68,7 +89,7 @@ app.get("/api/skills", (req, res) => {
 });
 
 // Étapes 46 + 48 + 49 : Contact avec validation Zod
-app.post("/api/contact", (req, res) => {
+app.post("/api/contact",contactLimiter, (req, res) => {
   const result = contactSchema.safeParse(req.body);
 
   if (!result.success) {

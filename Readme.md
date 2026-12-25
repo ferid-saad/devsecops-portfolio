@@ -851,3 +851,36 @@ Réponse : `201 Created`.
 - 📞 Téléphone : [+216 97 460 346](tel:+21697460346)
 - 📍 Localisation : Tozeur, Tunisie
 - 🐙 GitHub : [github.com/ferid-saad](https://github.com/ferid-saad)
+
+## Étape 51 : limitation des requêtes avec express-rate-limit
+
+- Limite : 5 requêtes par adresse IP.
+- Fenêtre : 15 minutes (900 secondes).
+- En-têtes : RateLimit et RateLimit-Policy.
+- Dépassement : HTTP 429 Too Many Requests.
+- Middleware appliqué à POST /api/contact.
+
+Test effectué : quatre réponses HTTP 201, puis une réponse HTTP 429.
+
+![Test rate limiting](images/etape-51-valide.png)
+
+## Étape 52 : analyse des risques OWASP API Security Top 10
+
+Référence : OWASP API Security Top 10 - 2023.
+
+| Risque | Application à notre API | Mesure mise en place ou prévue |
+|---|---|---|
+| API1 - Broken Object Level Authorization | Faible actuellement : pas de route manipulant des objets par identifiant utilisateur. | Prévoir des contrôles par propriétaire pour les futures ressources privées. |
+| API2 - Broken Authentication | Pas d'authentification actuellement sur les routes publiques. | Prévoir une authentification sécurisée pour les futurs espaces privés. |
+| API3 - Broken Object Property Level Authorization | Risque lié aux propriétés envoyées par le client. | Zod, validation stricte et rejet des propriétés inattendues. |
+| API4 - Unrestricted Resource Consumption | Risque de requêtes massives et de payloads volumineux. | Rate limiting : 5 requêtes / 15 min et limite JSON de 10 Ko. Prévoir des quotas complémentaires. |
+| API5 - Broken Function Level Authorization | Pas de fonctions administratives protégées actuellement. | Prévoir RBAC et middleware d'autorisation pour les fonctions sensibles. |
+| API6 - Unrestricted Access to Sensitive Business Flows | Le formulaire Contact peut être utilisé abusivement. | Rate limiting existant ; prévoir CAPTCHA et protections anti-automatisation. |
+| API7 - Server Side Request Forgery | Aucun flux de récupération d'URL utilisateur identifié actuellement. | Valider les destinations et bloquer les adresses internes si une récupération distante est ajoutée. |
+| API8 - Security Misconfiguration | Risque lié à la configuration Express et Docker. | Helmet, suppression de X-Powered-By et configuration trust proxy. Vérifier CORS et les secrets. |
+| API9 - Improper Inventory Management | Risque d'oubli de routes ou de versions exposées. | Documenter les routes, maintenir leur inventaire et prévoir OpenAPI. |
+| API10 - Unsafe Consumption of APIs | À surveiller lors de l'intégration de services externes. | Valider les réponses externes, gérer les erreurs et définir des délais d'attente. |
+
+Cette analyse distingue les protections déjà présentes des mesures de sécurité prévues pour les évolutions futures.
+
+Source : https://api-security.owasp.org/editions/2023/fr/0x11-t10/
