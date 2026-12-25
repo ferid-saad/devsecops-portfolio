@@ -721,6 +721,82 @@ Toute donnée qui ne respecte pas le schéma est refusée par l'API avec une err
 quel que soit le client (formulaire du site, `curl`, script…). La validation côté serveur est
 indispensable : le formulaire peut être contourné, l'API non.
 
+## Étape 49 : gestion centralisée des erreurs
+
+Toutes les erreurs de l'API passent par un gestionnaire unique (`api/errors.js`),
+déclaré en dernier dans `api/server.js`. Il garantit :
+
+- un **format de réponse unique** : `{ "success": false, "error": "...", "details": [...] }` ;
+- **aucune fuite d'information** : une erreur inattendue renvoie un `500` générique, le détail
+  (pile d'appels) reste dans les logs du serveur ;
+- le même traitement quelle que soit l'origine de l'erreur (validation, JSON cassé, route inconnue, bug).
+
+La taille des corps JSON est aussi limitée à 10 Ko (`express.json({ limit: "10kb" })`).
+
+| Situation | Statut | Réponse |
+|---|---|---|
+| JSON malformé | `400` | `{"success":false,"error":"JSON invalide"}` |
+| Route inconnue | `404` | `{"success":false,"error":"Route introuvable"}` |
+| Corps trop volumineux | `413` | `{"success":false,"error":"Corps de requête trop volumineux"}` |
+| Données invalides (Zod) | `400` | `{"success":false,"error":"Données invalides","details":[...]}` |
+| Erreur inattendue | `500` | `{"success":false,"error":"Erreur interne du serveur"}` |
+
+### Exemple : JSON malformé
+
+```bash
+curl -i -X POST http://localhost:4000/api/contact \
+  -H "Content-Type: application/json" \
+  -d '{"name":'
+```
+
+Réponse (`400 Bad Request`) :
+
+```json
+{"success":false,"error":"JSON invalide"}
+```
+
+### Exemple : route inconnue
+
+```bash
+curl -i http://localhost:4000/api/inconnu
+```
+
+Réponse (`404 Not Found`) :
+
+```json
+{"success":false,"error":"Route introuvable"}
+```
+
+![Réponses d'erreur de l'API](images/etape-49-erreurs.png)
+
+## Étape 50 : en-têtes HTTP de sécurité avec Helmet
+
+Le middleware [Helmet](https://helmetjs.github.io) est activé en premier dans `api/server.js`
+(`app.use(helmet())`). Il ajoute des en-têtes de sécurité à toutes les réponses de l'API,
+y compris les réponses d'erreur, et supprime `X-Powered-By: Express`, qui révélait la technologie utilisée.
+
+```bash
+curl -I http://localhost:4000/api/health
+```
+
+```text
+(colle ici la sortie réelle de ta commande)
+```
+
+![En-têtes de sécurité](images/etape-50-helmet.png)
+
+| En-tête | Rôle |
+|---|---|
+| `Content-Security-Policy` | limite les ressources que le navigateur peut charger (protection contre le XSS) |
+| `X-Content-Type-Options: nosniff` | empêche le navigateur de deviner le type d'un contenu |
+| `X-Frame-Options: SAMEORIGIN` | bloque l'affichage dans une iframe d'un autre site (clickjacking) |
+| `Referrer-Policy: no-referrer` | n'envoie pas l'adresse de la page d'origine aux autres sites |
+| `Cross-Origin-Resource-Policy: same-origin` | interdit à un autre site de charger les réponses de l'API |
+| `Cross-Origin-Opener-Policy: same-origin` | isole le contexte de navigation |
+| `Strict-Transport-Security` | impose HTTPS (n'a d'effet qu'en HTTPS) |
+| `X-XSS-Protection: 0` | désactive l'ancien filtre XSS du navigateur, source de failles |
+
+`X-Powered-By` n'apparaît plus dans les réponses.
 ### Règles appliquées
 
 | Champ     | Règle                                              |

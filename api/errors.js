@@ -1,47 +1,75 @@
-// Erreur "métier" prévue : porte un code HTTP et un message destiné au client
+
+// Erreur métier prévue : porte un code HTTP et un message destiné au client
 class AppError extends Error {
-  constructor(statusCode, message, details) {
+  constructor(statusCode, message, details = []) {
     super(message);
     this.name = "AppError";
     this.statusCode = statusCode;
     this.details = details;
+    Error.captureStackTrace?.(this, AppError);
   }
 }
 
 // Route inconnue
 function notFoundHandler(req, res) {
-  res.status(404).json({ success: false, error: "Route introuvable" });
+  res.status(404).json({
+    success: false,
+    error: "Route introuvable",
+    details: [],
+  });
 }
 
-// Gestionnaire central : Express le reconnaît à ses 4 paramètres
+// Gestionnaire central des erreurs
+// Express reconnaît ce middleware grâce à ses quatre paramètres
 function errorHandler(err, req, res, next) {
-  // Si la réponse est déjà partie, on laisse Express terminer
+  // Si la réponse est déjà envoyée, laisser Express terminer
   if (res.headersSent) {
     return next(err);
   }
 
   // JSON malformé envoyé par le client
   if (err.type === "entity.parse.failed") {
-    return res.status(400).json({ success: false, error: "JSON invalide" });
+    return res.status(400).json({
+      success: false,
+      error: "JSON invalide",
+      details: [],
+    });
   }
 
   // Corps de requête trop volumineux
   if (err.type === "entity.too.large") {
-    return res
-      .status(413)
-      .json({ success: false, error: "Corps de requête trop volumineux" });
+    return res.status(413).json({
+      success: false,
+      error: "Corps de requête trop volumineux",
+      details: [],
+    });
   }
 
-  // Erreurs prévues (validation, etc.)
+  // Erreurs métier prévues (validation, etc.)
   if (err instanceof AppError) {
-    const body = { success: false, error: err.message };
-    if (err.details) body.details = err.details;
-    return res.status(err.statusCode).json(body);
+    return res.status(err.statusCode).json({
+      success: false,
+      error: err.message,
+      details: err.details || [],
+    });
   }
 
-  // Erreur inattendue : détail dans les logs, message générique pour le client
-  console.error(`${new Date().toISOString()} Erreur non gérée :`, err);
-  res.status(500).json({ success: false, error: "Erreur interne du serveur" });
+  // Erreur inattendue : détails uniquement dans les logs du serveur
+  console.error(
+    `${new Date().toISOString()} Erreur non gérée :`,
+    err
+  );
+
+  // Message générique envoyé au client
+  return res.status(500).json({
+    success: false,
+    error: "Erreur interne du serveur",
+    details: [],
+  });
 }
 
-module.exports = { AppError, notFoundHandler, errorHandler };
+module.exports = {
+  AppError,
+  notFoundHandler,
+  errorHandler,
+};
