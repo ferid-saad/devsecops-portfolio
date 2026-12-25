@@ -10,6 +10,7 @@ const rateLimit = require("express-rate-limit");
 
 const { contactSchema } = require("./validation/contact");
 const { AppError, notFoundHandler, errorHandler } = require("./errors");
+const { pool, initDatabase } = require("./db");
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -89,7 +90,7 @@ app.get("/api/skills", (req, res) => {
 });
 
 // Étapes 46 + 48 + 49 : Contact avec validation Zod
-app.post("/api/contact",contactLimiter, (req, res) => {
+app.post("/api/contact", contactLimiter, async (req, res) => {
   const result = contactSchema.safeParse(req.body);
 
   if (!result.success) {
@@ -103,8 +104,15 @@ app.post("/api/contact",contactLimiter, (req, res) => {
     );
   }
 
-  // Ne pas journaliser les données personnelles
-  console.log("Nouveau message de contact reçu");
+  const { name, email, subject, message } = result.data;
+
+  await pool.query(
+    `INSERT INTO contacts (name, email, subject, message)
+     VALUES ($1, $2, $3, $4)`,
+    [name, email, subject ?? null, message]
+  );
+
+  console.log("Nouveau message de contact enregistré");
 
   res.status(201).json({
     success: true,
@@ -118,6 +126,17 @@ app.use(notFoundHandler);
 app.use(errorHandler);
 
 // Démarrage du serveur
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`API démarrée sur le port ${PORT}`);
-});
+async function startServer() {
+  try {
+    await initDatabase();
+
+    app.listen(PORT, "0.0.0.0", () => {
+      console.log(`API démarrée sur le port ${PORT}`);
+    });
+  } catch (error) {
+    console.error("Impossible de démarrer l'API :", error.message);
+    process.exit(1);
+  }
+}
+
+startServer();

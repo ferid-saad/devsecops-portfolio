@@ -844,14 +844,6 @@ curl -i -X POST http://localhost:4000/api/contact \
 
 Réponse : `201 Created`.
 
-## 👤 Auteur
-
-**Ferid Saad**
-- 📧 Email : [fersd2018@gmail.com](mailto:fersd2018@gmail.com)
-- 📞 Téléphone : [+216 97 460 346](tel:+21697460346)
-- 📍 Localisation : Tozeur, Tunisie
-- 🐙 GitHub : [github.com/ferid-saad](https://github.com/ferid-saad)
-
 ## Étape 51 : limitation des requêtes avec express-rate-limit
 
 - Limite : 5 requêtes par adresse IP.
@@ -884,3 +876,78 @@ Référence : OWASP API Security Top 10 - 2023.
 Cette analyse distingue les protections déjà présentes des mesures de sécurité prévues pour les évolutions futures.
 
 Source : https://api-security.owasp.org/editions/2023/fr/0x11-t10/
+
+## Étape 53 : ajout de PostgreSQL avec Docker Compose
+
+Un service PostgreSQL 16 (image postgres:16-alpine) a été ajouté au fichier docker-compose.yml.
+
+Configuration mise en place :
+
+- Base de données : devsecops_portfolio.
+- Utilisateur : devsecops_user.
+- Mot de passe : généré localement et conservé dans le fichier .env.
+- Persistance : volume Docker postgres_data.
+- Vérification : healthcheck avec pg_isready.
+- Port PostgreSQL : accessible uniquement sur le réseau interne Docker Compose.
+
+Le fichier .env est exclu du dépôt Git grâce au .gitignore.
+
+Vérification avec docker compose ps :
+
+| Service | Image | État |
+|---|---|---|
+| api | devsecops-api | Up (healthy) |
+| frontend | devsecops-portfolio | Up (healthy) |
+| postgres | postgres:16-alpine | Up (healthy) |
+
+Le volume devsecops-portfolio_postgres_data a été créé pour assurer la persistance des données.
+
+## Étape 54 : persistance des messages de contact avec PostgreSQL
+
+### Objectif
+Enregistrer durablement les messages envoyés depuis le formulaire de contact dans une base PostgreSQL.
+
+### Implémentation
+- Utilisation du module `pg` (`Pool`).
+- Connexion à PostgreSQL via `DATABASE_URL`.
+- Création automatique de la table `contacts`.
+- Validation des données avec Zod.
+- Insertion SQL paramétrée pour prévenir les injections SQL.
+- Initialisation de la base avant le démarrage de l'API.
+
+### Structure de la table
+
+| Colonne | Type | Description |
+|---|---|---|
+| id | BIGSERIAL | Identifiant |
+| name | VARCHAR(100) | Nom |
+| email | VARCHAR(254) | Adresse email |
+| subject | VARCHAR(150) | Sujet facultatif |
+| message | VARCHAR(2000) | Message |
+| created_at | TIMESTAMPTZ | Date de création |
+
+### Validation
+
+- Requête POST `/api/contact` : HTTP 201 Created.
+- Insertion PostgreSQL confirmée.
+- Enregistrement de test : `Test PostgreSQL`, ID 1.
+- Conteneur API : healthy.
+- Conteneur PostgreSQL : healthy.
+
+### Vérification SQL
+
+```sql
+SELECT id, name, created_at
+FROM contacts
+ORDER BY id DESC
+LIMIT 5;
+
+![Validation de la persistance PostgreSQL](images/etape-54-postgresql.png)
+
+## 👤 Auteur
+
+**Ferid Saad**
+- 📧 Email : [fersd2018@gmail.com](mailto:fersd2018@gmail.com)
+- 📞 Téléphone : [+216 97 460 346](tel:+21697460346)
+- 📍 Localisation : Tozeur, Tunisie
+- 🐙 GitHub : [github.com/ferid-saad](https://github.com/ferid-saad)
