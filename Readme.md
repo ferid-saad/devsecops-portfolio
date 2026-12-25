@@ -941,6 +941,8 @@ SELECT id, name, created_at
 FROM contacts
 ORDER BY id DESC
 LIMIT 5;
+
+**3. Capture d'écran**
 ```
 ![Validation de la persistance PostgreSQL](images/etape-54-postgresql.png)
 
