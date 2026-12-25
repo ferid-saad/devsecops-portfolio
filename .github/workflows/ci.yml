@@ -1,0 +1,41 @@
+﻿name: DevSecOps CI
+
+on:
+  push:
+    branches:
+      - activite-4
+      - main
+      - develop
+  pull_request:
+    branches:
+      - activite-4
+      - main
+      - develop
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install API dependencies
+        run: npm ci --prefix api
+
+      - name: Run API tests
+        run: npm --prefix api test
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build frontend
+        run: npm run build
