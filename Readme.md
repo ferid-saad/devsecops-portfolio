@@ -651,6 +651,123 @@ Preuve que les données viennent de l'API : le titre d'un projet a été modifi�
 
 ![Portfolio avec les données de l'API](images/etape-42-front-api-docker.png)
 
+## Étape 43 : déploiement automatique du Portfolio avec Ansible
+
+Playbook : `ansible/deploy-portfolio.yml`. Il copie le projet sur la VM cible
+(`/opt/devsecops-portfolio`), vérifie que Docker Compose est présent puis lance
+`docker compose up --build`.
+
+Commande utilisée depuis la VM d'administration :
+
+    cd ~/devsecops-portfolio/ansible
+    ansible-playbook deploy-portfolio.yml --limit server-3 --ask-become-pass
+
+Résultat de l'exécution :
+
+![Playbook exécuté](images/etape-43-playbook.png)
+
+Portfolio accessible sur la VM cible :
+
+![Portfolio déployé](images/etape-43-portfolio.png)
+
+## Etape 44-45:Vagrant
+
+le fichier est créer mais probleme avec la virtualisation imbriquée à completer
+
+## Étape 46 : route POST /api/contact
+
+Route ajoutée dans `api/server.js` : elle reçoit les données du formulaire de contact
+et renvoie une confirmation.
+
+
+Exemple de requête :
+
+```bash
+curl -i -X POST http://localhost:4000/api/contact \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Ferid Saad","email":"ferid@example.com","message":"Bonjour, ceci est un test"}'
+```
+
+Exemple de réponse (`201 Created`) :
+
+```json
+{
+  "success": true,
+  "message": "Message reçu, merci de votre contact",
+  "receivedAt": "2026-11-23T10:00:00.000Z"
+}
+```
+
+Une requête incomplète renvoie `400 Bad Request`. La validation stricte sera ajoutée à l'étape 48.
+
+![Test de la route contact](images/etape-46-contact-api.png)
+
+## Étape 47 : formulaire de contact connecté à l'API
+
+Le formulaire (`components/Contact.tsx`) envoie ses données à `POST /api/contact` du frontend.
+Une route serveur Next.js (`app/api/contact/route.ts`) transmet la requête à l'API Express
+via `API_URL`. L'API reste ainsi privée (publiée uniquement sur 127.0.0.1) et le navigateur
+n'a pas à connaître son adresse.
+
+Envoi réussi :
+
+![Formulaire de contact](images/etape-47-formulaire-envoi.png)
+
+## Étape 48 : validation stricte des données avec Zod
+
+La route `POST /api/contact` valide désormais chaque requête avec la bibliothèque
+[Zod](https://zod.dev). Le schéma est défini dans `api/validation/contact.js`.
+Toute donnée qui ne respecte pas le schéma est refusée par l'API avec une erreur `400 Bad Request`,
+quel que soit le client (formulaire du site, `curl`, script…). La validation côté serveur est
+indispensable : le formulaire peut être contourné, l'API non.
+
+### Règles appliquées
+
+| Champ     | Règle                                              |
+|-----------|----------------------------------------------------|
+| `name`    | texte, 2 à 100 caractères, espaces superflus retirés |
+| `email`   | adresse e-mail valide, 254 caractères maximum      |
+| `subject` | optionnel, 150 caractères maximum                  |
+| `message` | texte, 10 à 2000 caractères                        |
+| autres    | **refusés** (schéma strict, protection contre l'ajout de champs inattendus) |
+
+### Exemple de requête refusée
+
+E-mail invalide, message trop court et champ non prévu (`role`) :
+
+```bash
+curl -i -X POST http://localhost:4000/api/contact \
+  -H "Content-Type: application/json" \
+  -d '{"name":"F","email":"pas-un-email","message":"court","role":"admin"}'
+```
+
+Réponse de l'API (`400 Bad Request`) :
+
+```json
+{
+  "success": false,
+  "error": "Données invalides",
+  "details": [
+    { "field": "name", "message": "Le nom doit contenir au moins 2 caractères" },
+    { "field": "email", "message": "Adresse e-mail invalide" },
+    { "field": "message", "message": "Le message doit contenir au moins 10 caractères" },
+    { "field": "body", "message": "Unrecognized key: \"role\"" }
+  ]
+}
+```
+
+![Requête refusée par l'API](images/etape-48-requete-refusee.png)
+
+### Une requête valide est toujours acceptée
+
+```bash
+curl -i -X POST http://localhost:4000/api/contact \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Ferid Saad","email":"ferid@example.com","message":"Message de test valide"}'
+```
+
+Réponse : `201 Created`.
+
 ## 👤 Auteur
 
 **Ferid Saad**
