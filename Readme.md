@@ -721,6 +721,82 @@ Toute donnée qui ne respecte pas le schéma est refusée par l'API avec une err
 quel que soit le client (formulaire du site, `curl`, script…). La validation côté serveur est
 indispensable : le formulaire peut être contourné, l'API non.
 
+## Étape 49 : gestion centralisée des erreurs
+
+Toutes les erreurs de l'API passent par un gestionnaire unique (`api/errors.js`),
+déclaré en dernier dans `api/server.js`. Il garantit :
+
+- un **format de réponse unique** : `{ "success": false, "error": "...", "details": [...] }` ;
+- **aucune fuite d'information** : une erreur inattendue renvoie un `500` générique, le détail
+  (pile d'appels) reste dans les logs du serveur ;
+- le même traitement quelle que soit l'origine de l'erreur (validation, JSON cassé, route inconnue, bug).
+
+La taille des corps JSON est aussi limitée à 10 Ko (`express.json({ limit: "10kb" })`).
+
+| Situation | Statut | Réponse |
+|---|---|---|
+| JSON malformé | `400` | `{"success":false,"error":"JSON invalide"}` |
+| Route inconnue | `404` | `{"success":false,"error":"Route introuvable"}` |
+| Corps trop volumineux | `413` | `{"success":false,"error":"Corps de requête trop volumineux"}` |
+| Données invalides (Zod) | `400` | `{"success":false,"error":"Données invalides","details":[...]}` |
+| Erreur inattendue | `500` | `{"success":false,"error":"Erreur interne du serveur"}` |
+
+### Exemple : JSON malformé
+
+```bash
+curl -i -X POST http://localhost:4000/api/contact \
+  -H "Content-Type: application/json" \
+  -d '{"name":'
+```
+
+Réponse (`400 Bad Request`) :
+
+```json
+{"success":false,"error":"JSON invalide"}
+```
+
+### Exemple : route inconnue
+
+```bash
+curl -i http://localhost:4000/api/inconnu
+```
+
+Réponse (`404 Not Found`) :
+
+```json
+{"success":false,"error":"Route introuvable"}
+```
+
+![Réponses d'erreur de l'API](images/etape-49-erreurs.png)
+
+## Étape 50 : en-têtes HTTP de sécurité avec Helmet
+
+Le middleware [Helmet](https://helmetjs.github.io) est activé en premier dans `api/server.js`
+(`app.use(helmet())`). Il ajoute des en-têtes de sécurité à toutes les réponses de l'API,
+y compris les réponses d'erreur, et supprime `X-Powered-By: Express`, qui révélait la technologie utilisée.
+
+```bash
+curl -I http://localhost:4000/api/health
+```
+
+```text
+(colle ici la sortie réelle de ta commande)
+```
+
+![En-têtes de sécurité](images/etape-50-helmet.png)
+
+| En-tête | Rôle |
+|---|---|
+| `Content-Security-Policy` | limite les ressources que le navigateur peut charger (protection contre le XSS) |
+| `X-Content-Type-Options: nosniff` | empêche le navigateur de deviner le type d'un contenu |
+| `X-Frame-Options: SAMEORIGIN` | bloque l'affichage dans une iframe d'un autre site (clickjacking) |
+| `Referrer-Policy: no-referrer` | n'envoie pas l'adresse de la page d'origine aux autres sites |
+| `Cross-Origin-Resource-Policy: same-origin` | interdit à un autre site de charger les réponses de l'API |
+| `Cross-Origin-Opener-Policy: same-origin` | isole le contexte de navigation |
+| `Strict-Transport-Security` | impose HTTPS (n'a d'effet qu'en HTTPS) |
+| `X-XSS-Protection: 0` | désactive l'ancien filtre XSS du navigateur, source de failles |
+
+`X-Powered-By` n'apparaît plus dans les réponses.
 ### Règles appliquées
 
 | Champ     | Règle                                              |
@@ -767,6 +843,106 @@ curl -i -X POST http://localhost:4000/api/contact \
 ```
 
 Réponse : `201 Created`.
+
+## Étape 51 : limitation des requêtes avec express-rate-limit
+
+- Limite : 5 requêtes par adresse IP.
+- Fenêtre : 15 minutes (900 secondes).
+- En-têtes : RateLimit et RateLimit-Policy.
+- Dépassement : HTTP 429 Too Many Requests.
+- Middleware appliqué à POST /api/contact.
+
+Test effectué : quatre réponses HTTP 201, puis une réponse HTTP 429.
+
+![Test rate limiting](images/etape-51-valide.png)
+
+## Étape 52 : analyse des risques OWASP API Security Top 10
+
+Référence : OWASP API Security Top 10 - 2023.
+
+| Risque | Application à notre API | Mesure mise en place ou prévue |
+|---|---|---|
+| API1 - Broken Object Level Authorization | Faible actuellement : pas de route manipulant des objets par identifiant utilisateur. | Prévoir des contrôles par propriétaire pour les futures ressources privées. |
+| API2 - Broken Authentication | Pas d'authentification actuellement sur les routes publiques. | Prévoir une authentification sécurisée pour les futurs espaces privés. |
+| API3 - Broken Object Property Level Authorization | Risque lié aux propriétés envoyées par le client. | Zod, validation stricte et rejet des propriétés inattendues. |
+| API4 - Unrestricted Resource Consumption | Risque de requêtes massives et de payloads volumineux. | Rate limiting : 5 requêtes / 15 min et limite JSON de 10 Ko. Prévoir des quotas complémentaires. |
+| API5 - Broken Function Level Authorization | Pas de fonctions administratives protégées actuellement. | Prévoir RBAC et middleware d'autorisation pour les fonctions sensibles. |
+| API6 - Unrestricted Access to Sensitive Business Flows | Le formulaire Contact peut être utilisé abusivement. | Rate limiting existant ; prévoir CAPTCHA et protections anti-automatisation. |
+| API7 - Server Side Request Forgery | Aucun flux de récupération d'URL utilisateur identifié actuellement. | Valider les destinations et bloquer les adresses internes si une récupération distante est ajoutée. |
+| API8 - Security Misconfiguration | Risque lié à la configuration Express et Docker. | Helmet, suppression de X-Powered-By et configuration trust proxy. Vérifier CORS et les secrets. |
+| API9 - Improper Inventory Management | Risque d'oubli de routes ou de versions exposées. | Documenter les routes, maintenir leur inventaire et prévoir OpenAPI. |
+| API10 - Unsafe Consumption of APIs | À surveiller lors de l'intégration de services externes. | Valider les réponses externes, gérer les erreurs et définir des délais d'attente. |
+
+Cette analyse distingue les protections déjà présentes des mesures de sécurité prévues pour les évolutions futures.
+
+Source : https://api-security.owasp.org/editions/2023/fr/0x11-t10/
+
+## Étape 53 : ajout de PostgreSQL avec Docker Compose
+
+Un service PostgreSQL 16 (image postgres:16-alpine) a été ajouté au fichier docker-compose.yml.
+
+Configuration mise en place :
+
+- Base de données : devsecops_portfolio.
+- Utilisateur : devsecops_user.
+- Mot de passe : généré localement et conservé dans le fichier .env.
+- Persistance : volume Docker postgres_data.
+- Vérification : healthcheck avec pg_isready.
+- Port PostgreSQL : accessible uniquement sur le réseau interne Docker Compose.
+
+Le fichier .env est exclu du dépôt Git grâce au .gitignore.
+
+Vérification avec docker compose ps :
+
+| Service | Image | État |
+|---|---|---|
+| api | devsecops-api | Up (healthy) |
+| frontend | devsecops-portfolio | Up (healthy) |
+| postgres | postgres:16-alpine | Up (healthy) |
+
+Le volume devsecops-portfolio_postgres_data a été créé pour assurer la persistance des données.
+
+## Étape 54 : persistance des messages de contact avec PostgreSQL
+
+### Objectif
+Enregistrer durablement les messages envoyés depuis le formulaire de contact dans une base PostgreSQL.
+
+### Implémentation
+- Utilisation du module `pg` (`Pool`).
+- Connexion à PostgreSQL via `DATABASE_URL`.
+- Création automatique de la table `contacts`.
+- Validation des données avec Zod.
+- Insertion SQL paramétrée pour prévenir les injections SQL.
+- Initialisation de la base avant le démarrage de l'API.
+
+### Structure de la table
+
+| Colonne | Type | Description |
+|---|---|---|
+| id | BIGSERIAL | Identifiant |
+| name | VARCHAR(100) | Nom |
+| email | VARCHAR(254) | Adresse email |
+| subject | VARCHAR(150) | Sujet facultatif |
+| message | VARCHAR(2000) | Message |
+| created_at | TIMESTAMPTZ | Date de création |
+
+### Validation
+
+- Requête POST `/api/contact` : HTTP 201 Created.
+- Insertion PostgreSQL confirmée.
+- Enregistrement de test : `Test PostgreSQL`, ID 1.
+- Conteneur API : healthy.
+- Conteneur PostgreSQL : healthy.
+
+### Vérification SQL
+
+```sql
+SELECT id, name, created_at
+FROM contacts
+ORDER BY id DESC
+LIMIT 5;
+```
+![Validation de la persistance PostgreSQL](images/etape-54-postgresql.png)
 
 ## 👤 Auteur
 

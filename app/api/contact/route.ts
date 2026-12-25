@@ -13,10 +13,15 @@ export async function POST(request: Request) {
     );
   }
 
+  const forwardedFor = request.headers.get('x-forwarded-for');
+
   try {
     const res = await fetch(`${apiUrl}/api/contact`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(forwardedFor ? { 'X-Forwarded-For': forwardedFor } : {}),
+      },
       body: JSON.stringify(body),
       cache: 'no-store',
     });

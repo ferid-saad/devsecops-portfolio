@@ -3,7 +3,7 @@
 const projectsData = [
   {
     id: "devsecops-portfolio",
-    title: "Portfolio DevSecOps Conteneurisé",
+    title: "TEST42 Portfolio DevSecOps Conteneurisé(donnée API Docker)",
     category: "devsecops",
     badge: "Production CI/CD",
     status: "Déployé & Conteneurisé",
