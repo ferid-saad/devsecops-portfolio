@@ -1027,6 +1027,64 @@ Correction technique : suppression du BOM UTF-8 au début du Jenkinsfile afin de
 | Jenkins | Build #7 réussi |
 | Build frontend Next.js | Réussi |
 
+## XII. Optimisation Docker et analyse de sécurité
+
+### Étape 58 : optimisation des images Docker
+
+Les images frontend Next.js et API Express ont été optimisées avec Node.js 24 Alpine.
+
+Mesures appliquées :
+- Construction multi-stage du frontend.
+- Mise à jour des paquets Alpine.
+- Utilisateurs non-root.
+- Suppression de npm et npx des images finales.
+- Healthchecks Docker.
+- Correction de la dépendance PostCSS.
+
+![Optimisation Docker](images/etape-58-docker.png)
+
+![Validation Docker](images/etape-58-valide.png)
+
+### Étape 59 : analyse de sécurité avec Trivy
+
+Les images ont été analysées avec Trivy 0.77.0.
+
+| Image | CRITICAL | HIGH | MEDIUM | LOW |
+|---|---:|---:|---:|---:|
+| API | 0 | 0 | 0 | 0 |
+| Frontend | 0 | 0 | 4 | 0 |
+| Total | 0 | 0 | 4 | 0 |
+
+Aucune vulnérabilité CRITICAL ou HIGH n'a été détectée. Quatre vulnérabilités MEDIUM restent présentes dans l'image frontend.
+
+Rapports :
+- 
+eports/api-trivy-final.json
+- 
+eports/frontend-trivy-final.json
+
+### Génération des SBOM
+
+Deux inventaires logiciels CycloneDX JSON ont été générés et validés :
+
+- 
+eports/api-sbom.json
+- 
+eports/frontend-sbom.json
+
+![Génération des SBOM](images/etape-59-SBOM.png)
+
+### Bilan
+
+| Élément | Résultat |
+|---|---|
+| Dockerfiles | Optimisés |
+| Utilisateurs non-root | Configurés |
+| Healthchecks | Configurés |
+| Scan API | 0 vulnérabilité |
+| Scan frontend | 4 MEDIUM |
+| SBOM API et frontend | Générés et validés |
+
 ## 👤 Auteur
 
 **Ferid Saad**

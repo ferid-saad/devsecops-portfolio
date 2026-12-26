@@ -6,7 +6,7 @@ const profile = require("./data/profile");
 const projects = require("./data/projects");
 const skills = require("./data/skills");
 const helmet = require("helmet");
-const rateLimit = require("express-rate-limit");
+const { rateLimit } = require("express-rate-limit");
 
 const { contactSchema } = require("./validation/contact");
 const { AppError, notFoundHandler, errorHandler } = require("./errors");
