@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 jobs:
-  test-and-build:
+  test-build-and-security:
     runs-on: ubuntu-latest
 
     steps:
@@ -39,3 +39,67 @@ jobs:
 
       - name: Build frontend
         run: npm run build
+
+      - name: Build API Docker image
+        run: docker build -t devsecops-api:ci ./api
+
+      - name: Build frontend Docker image
+        run: docker build -t devsecops-portfolio:ci .
+
+      - name: Prepare Trivy reports and cache
+        run: mkdir -p reports .trivy-cache
+
+      - name: Scan API image with Trivy
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "${{ github.workspace }}/reports:/reports" \
+            -v "${{ github.workspace }}/.trivy-cache:/root/.cache/" \
+            aquasec/trivy:0.77.0 image \
+            --scanners vuln \
+            --format json \
+            --output /reports/api-trivy-ci.json \
+            devsecops-api:ci
+
+      - name: Block API image on HIGH or CRITICAL vulnerabilities
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "${{ github.workspace }}/.trivy-cache:/root/.cache/" \
+            aquasec/trivy:0.77.0 image \
+            --scanners vuln \
+            --exit-code 1 \
+            --severity HIGH,CRITICAL \
+            devsecops-api:ci
+
+      - name: Scan frontend image with Trivy
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "${{ github.workspace }}/reports:/reports" \
+            -v "${{ github.workspace }}/.trivy-cache:/root/.cache/" \
+            aquasec/trivy:0.77.0 image \
+            --scanners vuln \
+            --format json \
+            --output /reports/frontend-trivy-ci.json \
+            devsecops-portfolio:ci
+
+      - name: Block frontend image on HIGH or CRITICAL vulnerabilities
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "${{ github.workspace }}/.trivy-cache:/root/.cache/" \
+            aquasec/trivy:0.77.0 image \
+            --scanners vuln \
+            --exit-code 1 \
+            --severity HIGH,CRITICAL \
+            devsecops-portfolio:ci
+
+      - name: Upload Trivy reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-security-reports
+          path: reports/*-trivy-ci.json
+          if-no-files-found: warn
+          retention-days: 30
