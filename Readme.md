@@ -1116,3 +1116,149 @@ Intégration de l'analyse de sécurité dans GitHub Actions.
 - 📞 Téléphone : [+216 97 460 346](tel:+21697460346)
 - 📍 Localisation : Tozeur, Tunisie
 - 🐙 GitHub : [github.com/ferid-saad](https://github.com/ferid-saad)
+
+## 61. Installation et intégration de Harbor dans Jenkins
+
+### 61.1. Présentation de Harbor
+
+Harbor v2.16.0 est déployé sur le serveur `admin-ansible` comme registre privé d'images OCI/Docker. Il permet de centraliser les images produites par le pipeline CI/CD et de contrôler leur distribution.
+
+- Registre : `https://harbor.devsecops.local:8443`
+- Projet : `devsecops`
+- Visibilité : Private
+- Serveur : `admin-ansible` (`192.168.50.88`)
+- Stockage dédié : `/data/harbor`
+
+![Tableau de bord Harbor](images/etape-61-Harbor-dashboard.png)
+
+*Figure 61.1 — Tableau de bord Harbor et projet privé devsecops.*
+
+### 61.2. Installation et configuration HTTPS
+
+Harbor a été installé avec un espace de stockage dédié monté sur `/data/harbor`.
+
+| Service | Port |
+|---|---:|
+| HTTP | 8082 |
+| HTTPS | 8443 |
+
+Une autorité de certification privée (CA) a été créée afin de sécuriser les communications HTTPS.
+
+Emplacements des certificats :
+
+```text
+/data/harbor/certificates/ca/harbor-ca.crt
+/data/harbor/certificates/server/harbor.crt
+```
+
+Le certificat CA public est installé dans la configuration Docker du serveur :
+
+```text
+/etc/docker/certs.d/harbor.devsecops.local:8443/ca.crt
+```
+
+Les vérifications TLS ont confirmé :
+- Validation du certificat serveur : OK.
+- Vérification du nom DNS : OK.
+- Réponse HTTPS : HTTP 200.
+- Résultat de vérification TLS : 0.
+
+![Installation de Harbor](images/etape-61-Harbor-installation.png)
+
+*Figure 61.2 — Installation et configuration de Harbor.*
+
+![Connexion à Harbor](images/etape-61-Harbor-sign-in.png)
+
+*Figure 61.3 — Interface de connexion sécurisée à Harbor.*
+
+### 61.3. Sécurisation du registre et compte robot
+
+Le projet privé `devsecops` a été créé dans Harbor afin de recevoir les images du projet.
+
+Un compte robot dédié à Jenkins a été configuré :
+
+- Nom : `robot$devsecops+jenkins-push`
+- Autorisations : Artifact Create/Read et Repository List/Pull/Push.
+- Utilisation : authentification du pipeline Jenkins auprès du registre.
+
+Dans Jenkins, le secret du compte robot est stocké dans un credential de type Username with password :
+
+| Paramètre | Valeur |
+|---|---|
+| ID | `harbor-robot-devsecops` |
+| Scope | Global |
+| Username | `robot$devsecops+jenkins-push` |
+| Description | Harbor robot - Push DevSecOps images |
+
+Le secret reste stocké dans Jenkins et n'est pas écrit en clair dans le Jenkinsfile.
+
+### 61.4. Vérification de l'intégrité de l'installateur avec Cosign
+
+L'installateur officiel Harbor v2.16.0 a fait l'objet d'une vérification de signature avec Cosign avant son utilisation.
+
+Cette étape contribue à vérifier l'authenticité et l'intégrité de l'artefact téléchargé.
+
+![Vérification Cosign](images/etape-61-cosign.png)
+
+*Figure 61.4 — Vérification de l'installateur Harbor avec Cosign.*
+
+### 61.5. Intégration de Harbor dans le pipeline Jenkins
+
+Une étape `Publish to Harbor` a été intégrée dans le Jenkinsfile.
+
+Elle utilise le credential `harbor-robot-devsecops` pour authentifier Jenkins auprès du registre privé.
+
+Les principales opérations sont :
+
+1. Récupération sécurisée des identifiants avec `withCredentials`.
+2. Authentification Docker avec `docker login` et `--password-stdin`.
+3. Étiquetage des images avec le numéro du build Jenkins.
+4. Publication des images avec `docker push`.
+5. Déconnexion du registre avec `docker logout`.
+
+Images publiées :
+
+```text
+harbor.devsecops.local:8443/devsecops/devsecops-api:<BUILD_NUMBER>
+harbor.devsecops.local:8443/devsecops/devsecops-portfolio:<BUILD_NUMBER>
+```
+
+Les images correspondent respectivement à l'API et au frontend du projet.
+
+![Publication des images dans Harbor](images/etape-61-publication-Harbor.png)
+
+*Figure 61.5 — Publication des images Docker dans le registre Harbor.*
+![Publication de l'image API dans Harbor](images/etape-61-publication-devesecops-api.png)
+
+*Figure 61.6 — Vérification complémentaire de la publication de l'image API.*
+
+### 61.6. Validation de l'intégration Jenkins–Harbor
+
+Le build Jenkins numéro **13** a terminé avec succès.
+
+Résultats du pipeline :
+
+| Étape | Résultat |
+|---|---|
+| Checkout SCM | SUCCESS |
+| Install API Dependencies | SUCCESS |
+| API Tests | SUCCESS |
+| Install Frontend Dependencies | SUCCESS |
+| Frontend Build | SUCCESS |
+| Build Docker Images | SUCCESS |
+| Prepare Security Reports | SUCCESS |
+| Trivy API Scan | SUCCESS |
+| Trivy Frontend Scan | SUCCESS |
+| Publish to Harbor | SUCCESS |
+| Post Actions | SUCCESS |
+
+La vérification dans l'interface Harbor confirme la présence des deux dépôts dans le projet privé `devsecops` :
+
+| Dépôt | Artefacts |
+|---|---:|
+| `devsecops/devsecops-api` | 1 |
+| `devsecops/devsecops-portfolio` | 1 |
+
+Le projet Harbor affiche une consommation de stockage de **93,46 MiB**.
+
+**Conclusion :** l'intégration Jenkins–Harbor est opérationnelle. Les images de l'API et du frontend sont publiées dans le registre privé à l'issue du pipeline CI/CD.
