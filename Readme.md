@@ -1085,6 +1085,30 @@ eports/frontend-sbom.json
 | Scan frontend | 4 MEDIUM |
 | SBOM API et frontend | Générés et validés |
 
+
+## Étape 60 : Intégration de Trivy dans Jenkins et GitHub Actions
+
+L'analyse de sécurité des images Docker est intégrée dans les pipelines CI/CD.
+
+### 60.1 Pipeline Jenkins avec Trivy
+
+Le pipeline Jenkins exécute les analyses de vulnérabilités des images API et Frontend.
+
+- Trivy 0.77.0.
+- Analyse des vulnérabilités.
+- Génération des rapports JSON.
+- Contrôle des vulnérabilités HIGH et CRITICAL.
+- Cache Trivy persistant avec un volume Docker.
+- Timeout de téléchargement de la base augmenté à 15 minutes.
+
+![Pipeline Jenkins avec Trivy](images/etape-60-pipeline-jenkins-trivy.png)
+
+### 60.2 Pipeline GitHub Actions avec Trivy
+
+Intégration de l'analyse de sécurité dans GitHub Actions.
+
+![Pipeline GitHub Actions avec Trivy](images/etape-60-trivy-github-actions.png)
+
 ## 👤 Auteur
 
 **Ferid Saad**
