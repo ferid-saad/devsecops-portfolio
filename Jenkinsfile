@@ -47,6 +47,7 @@ pipeline {
             }
         }
 
+
         stage('Trivy API Scan') {
             steps {
                 sh '''
@@ -55,6 +56,8 @@ pipeline {
                       -v "$WORKSPACE/reports:/reports" \
                       -v devsecops-trivy-cache:/root/.cache/ \
                       aquasec/trivy:0.77.0 image \
+                      --timeout 15m \
+                      --no-progress \
                       --scanners vuln \
                       --format json \
                       --output /reports/api-trivy-ci.json \
@@ -64,6 +67,8 @@ pipeline {
                       -v /var/run/docker.sock:/var/run/docker.sock \
                       -v devsecops-trivy-cache:/root/.cache/ \
                       aquasec/trivy:0.77.0 image \
+                      --timeout 15m \
+                      --no-progress \
                       --scanners vuln \
                       --exit-code 1 \
                       --severity HIGH,CRITICAL \
@@ -80,6 +85,8 @@ pipeline {
                       -v "$WORKSPACE/reports:/reports" \
                       -v devsecops-trivy-cache:/root/.cache/ \
                       aquasec/trivy:0.77.0 image \
+                      --timeout 15m \
+                      --no-progress \
                       --scanners vuln \
                       --format json \
                       --output /reports/frontend-trivy-ci.json \
@@ -89,6 +96,8 @@ pipeline {
                       -v /var/run/docker.sock:/var/run/docker.sock \
                       -v devsecops-trivy-cache:/root/.cache/ \
                       aquasec/trivy:0.77.0 image \
+                      --timeout 15m \
+                      --no-progress \
                       --scanners vuln \
                       --exit-code 1 \
                       --severity HIGH,CRITICAL \
