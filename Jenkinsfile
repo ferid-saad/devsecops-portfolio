@@ -105,6 +105,51 @@ pipeline {
                 '''
             }
         }
+
+        stage('Publish to Harbor') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'harbor-robot-devsecops',
+                        usernameVariable: 'HARBOR_USERNAME',
+                        passwordVariable: 'HARBOR_PASSWORD'
+                    )
+                ]) {
+                    sh '''
+                        set +x
+
+                        REGISTRY="harbor.devsecops.local:8443"
+                        PROJECT="devsecops"
+
+                        trap 'docker logout "$REGISTRY" >/dev/null 2>&1 || true' EXIT
+
+                        echo "$HARBOR_PASSWORD" | docker login "$REGISTRY" \
+                          --username "$HARBOR_USERNAME" \
+                          --password-stdin
+
+                        echo "===== TAG DES IMAGES ====="
+
+                        docker tag devsecops-api:ci \
+                          "$REGISTRY/$PROJECT/devsecops-api:$BUILD_NUMBER"
+
+                        docker tag devsecops-portfolio:ci \
+                          "$REGISTRY/$PROJECT/devsecops-portfolio:$BUILD_NUMBER"
+
+                        echo "===== PUSH API ====="
+                        docker push "$REGISTRY/$PROJECT/devsecops-api:$BUILD_NUMBER"
+
+                        echo "===== PUSH FRONTEND ====="
+                        docker push "$REGISTRY/$PROJECT/devsecops-portfolio:$BUILD_NUMBER"
+
+                        echo "Publication Harbor terminee."
+                    '''
+                }
+            }
+        }
+
+
+
+
     }
 
     post {
