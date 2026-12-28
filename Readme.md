@@ -1282,31 +1282,18 @@ Le job `test-build-and-security` s'exécute sur un environnement `ubuntu-latest`
 Les principales opérations sont :
 
 | Étape | Description |
-
 |---|---|
-
 | Checkout | Récupération du code source |
-
 | Setup Node.js | Configuration de Node.js 24 |
-
 | API dependencies | Installation des dépendances de l'API avec `npm ci` |
-
 | API tests | Exécution des tests de l'API |
-
 | Frontend dependencies | Installation des dépendances du frontend |
-
 | Frontend build | Construction de l'application Next.js |
-
 | Docker build | Construction des images Docker de l'API et du frontend |
-
 | SBOM API | Génération du SBOM CycloneDX de l'API |
-
 | SBOM Frontend | Génération du SBOM CycloneDX du frontend |
-
 | Trivy reports | Génération des rapports de vulnérabilités au format JSON |
-
 | Security scan | Analyse bloquante des vulnérabilités HIGH et CRITICAL |
-
 ### 70.3. Conservation des rapports
 
 Les rapports sont publiés comme artefacts GitHub Actions :
@@ -1362,15 +1349,10 @@ Le format utilisé est CycloneDX JSON.
 Les fichiers générés ont été contrôlés. Les résultats obtenus sont :
 
 | Propriété | API | Frontend |
-
 |---|---:|---:|
-
 | Format | CycloneDX | CycloneDX |
-
 | Version de spécification | 1.7 | 1.7 |
-
 | Nombre de composants | 108 | 50 |
-
 Le nombre total est de 158 composants, sans déduplication entre les deux applications.
 
 ### 71.4. Captures des résultats
@@ -1404,49 +1386,28 @@ L'inventaire des dépendances permet de connaître les bibliothèques utilisées
 Les principales dépendances directes de l'API sont :
 
 | Dépendance | Version |
-
 |---|---|
-
 | cors | 2.8.6 |
-
 | express-rate-limit | 8.7.6 |
-
 | express | 5.3.0 |
-
 | helmet | 9.0.0 |
-
 | pg | 8.23.1 |
-
 | zod | 4.6.7 |
-
 Les principales dépendances du frontend sont :
 
 | Dépendance | Version |
-
 |---|---|
-
 | @types/canvas-confetti | 1.9.0 |
-
 | @types/node | 22.20.5 |
-
 | @types/react-dom | 19.3.0 |
-
 | @types/react | 19.3.0 |
-
 | canvas-confetti | 1.9.4 |
-
 | lucide-react | 0.468.0 |
-
 | next | 15.5.31 |
-
 | postcss | 8.5.35 |
-
 | react-dom | 19.3.1 |
-
 | react | 19.3.1 |
-
 | typescript | 5.9.3 |
-
 L'inventaire détaillé des arbres de dépendances a également été exporté au format JSON pendant l'analyse.
 
 ### 72.2. Audit des dépendances
@@ -1496,67 +1457,37 @@ Une licence non déclarée dans le SBOM indique une absence de métadonnée expl
 ### 73.2. Résultats pour l'API
 
 | Licence ou expression | Composants |
-
 |---|---:|
-
 | MIT | 82 |
-
 | GPL-2.0-only | 8 |
-
 | ISC | 6 |
-
 | GPL-2.0-or-later ; LGPL-2.1-or-later | 3 |
-
 | Apache-2.0 | 2 |
-
 | NON DECLAREE | 2 |
-
 | MPL-2.0 ; MIT | 1 |
-
 | MIT ; BSD-2-Clause ; GPL-2.0-or-later | 1 |
-
 | Zlib | 1 |
-
 | BSD-3-Clause | 1 |
-
 | BSD-2-Clause | 1 |
-
 | **Total** | **108** |
-
 ### 73.3. Résultats pour le frontend
 
 | Licence ou expression | Composants |
-
 |---|---:|
-
 | MIT | 19 |
-
 | Apache-2.0 | 8 |
-
 | GPL-2.0-only | 8 |
-
 | GPL-2.0-or-later ; LGPL-2.1-or-later | 3 |
-
 | ISC | 2 |
-
 | LGPL-3.0-or-later | 2 |
-
 | NON DECLAREE | 2 |
-
 | MPL-2.0 ; MIT | 1 |
-
 | MIT ; BSD-2-Clause ; GPL-2.0-or-later | 1 |
-
 | Zlib | 1 |
-
 | CC-BY-4.0 | 1 |
-
 | BSD-3-Clause | 1 |
-
 | BSD-2-Clause | 1 |
-
 | **Total** | **50** |
-
 ### 73.4. Interprétation
 
 L'analyse met en évidence plusieurs familles de licences :
@@ -1582,8 +1513,6 @@ L'inventaire des licences permet de disposer d'une première vue des obligations
 Une revue juridique et technique complémentaire reste nécessaire avant toute redistribution commerciale du logiciel.
 
 **Bilan de l'activité 5 :** GitHub Actions, la génération des SBOM CycloneDX, l'inventaire des dépendances, les audits npm et l'analyse des métadonnées de licences constituent les éléments documentés de cette partie du projet DevSecOps.
-
----
 
 ## 👤 Auteur
 
