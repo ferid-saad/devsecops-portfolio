@@ -50,6 +50,27 @@ jobs:
 
       - name: Prepare Trivy reports and cache
         run: mkdir -p reports .trivy-cache
+      - name: Generate API SBOM with Trivy
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "${{ github.workspace }}/reports:/reports" \
+            -v "${{ github.workspace }}/.trivy-cache:/root/.cache/" \
+            aquasec/trivy:0.77.0 image \
+            --format cyclonedx \
+            --output /reports/api-sbom.cdx.json \
+            devsecops-api:ci
+
+      - name: Generate frontend SBOM with Trivy
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "${{ github.workspace }}/reports:/reports" \
+            -v "${{ github.workspace }}/.trivy-cache:/root/.cache/" \
+            aquasec/trivy:0.77.0 image \
+            --format cyclonedx \
+            --output /reports/frontend-sbom.cdx.json \
+            devsecops-portfolio:ci
 
       - name: Scan API image with Trivy
         run: |
@@ -103,5 +124,14 @@ jobs:
         with:
           name: trivy-security-reports
           path: reports/*-trivy-ci.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload SBOM reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: devsecops-sbom-reports
+          path: reports/*-sbom.cdx.json
           if-no-files-found: warn
           retention-days: 30
