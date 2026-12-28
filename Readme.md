@@ -1262,3 +1262,331 @@ La vérification dans l'interface Harbor confirme la présence des deux dépôts
 Le projet Harbor affiche une consommation de stockage de **93,46 MiB**.
 
 **Conclusion :** l'intégration Jenkins–Harbor est opérationnelle. Les images de l'API et du frontend sont publiées dans le registre privé à l'issue du pipeline CI/CD.
+
+---
+
+# Activité 5 — GitHub Actions, SBOM et sécurité de la Supply Chain
+
+## 70. Intégration de GitHub Actions dans le pipeline CI/CD
+
+### 70.1. Déclenchement du workflow
+
+Un workflow GitHub Actions a été configuré dans :
+
+```text
+
+.github/workflows/ci.yml
+
+```
+
+Il permet d'automatiser les contrôles de qualité, les tests, la construction des applications et les analyses de sécurité.
+
+Le workflow est déclenché lors des événements `push` et `pull_request` sur les branches configurées : `activite-*`, `activite-4`, `main` et `develop`.
+
+### 70.2. Étapes du pipeline
+
+Le job `test-build-and-security` s'exécute sur un environnement `ubuntu-latest` avec Node.js 24.
+
+Les principales opérations sont :
+
+| Étape | Description |
+
+|---|---|
+
+| Checkout | Récupération du code source |
+
+| Setup Node.js | Configuration de Node.js 24 |
+
+| API dependencies | Installation des dépendances de l'API avec `npm ci` |
+
+| API tests | Exécution des tests de l'API |
+
+| Frontend dependencies | Installation des dépendances du frontend |
+
+| Frontend build | Construction de l'application Next.js |
+
+| Docker build | Construction des images Docker de l'API et du frontend |
+
+| SBOM API | Génération du SBOM CycloneDX de l'API |
+
+| SBOM Frontend | Génération du SBOM CycloneDX du frontend |
+
+| Trivy reports | Génération des rapports de vulnérabilités au format JSON |
+
+| Security scan | Analyse bloquante des vulnérabilités HIGH et CRITICAL |
+
+### 70.3. Conservation des rapports
+
+Les rapports sont publiés comme artefacts GitHub Actions :
+
+- `trivy-security-reports`
+
+- `devsecops-sbom-reports`
+
+La durée de conservation configurée est de 30 jours.
+
+**Résultat :** le pipeline automatise les tests, la construction des images, la génération des SBOM et les contrôles de sécurité.
+
+*Illustration : aucune capture spécifique de l'étape 70 n'est disponible dans le dossier images.*
+
+---
+
+## 71. Génération et validation des SBOM avec CycloneDX
+
+### 71.1. Présentation du SBOM
+
+Un SBOM (*Software Bill of Materials*) est un inventaire structuré des composants logiciels utilisés par une application.
+
+Il permet notamment de :
+
+- connaître les dépendances directes et transitives ;
+
+- identifier les versions des composants ;
+
+- faciliter la recherche de composants vulnérables ;
+
+- améliorer la traçabilité de la chaîne d'approvisionnement logicielle ;
+
+- contribuer à l'analyse des licences open source.
+
+CycloneDX est un format standard permettant de représenter ces informations.
+
+### 71.2. Génération des SBOM
+
+Les deux fichiers générés par Trivy sont :
+
+```text
+
+api-sbom.cdx.json
+
+frontend-sbom.cdx.json
+
+```
+
+Le format utilisé est CycloneDX JSON.
+
+### 71.3. Validation des résultats
+
+Les fichiers générés ont été contrôlés. Les résultats obtenus sont :
+
+| Propriété | API | Frontend |
+
+|---|---:|---:|
+
+| Format | CycloneDX | CycloneDX |
+
+| Version de spécification | 1.7 | 1.7 |
+
+| Nombre de composants | 108 | 50 |
+
+Le nombre total est de 158 composants, sans déduplication entre les deux applications.
+
+### 71.4. Captures des résultats
+
+![Génération des SBOM](images/etape-71-SBOM.png)
+
+*Figure 71.1 — Génération des SBOM avec CycloneDX.*
+
+![SBOM de l'API](images/etape-71-api-sbom.png)
+
+*Figure 71.2 — Résultat du SBOM de l'API.*
+
+![SBOM du frontend](images/etape-71-frontend-sbom.png)
+
+*Figure 71.3 — Résultat du SBOM du frontend.*
+
+![Validation des SBOM](images/etape-71.png)
+
+*Figure 71.4 — Vérification des fichiers SBOM générés.*
+
+**Conclusion :** les deux applications disposent d'un inventaire logiciel au format CycloneDX 1.7.
+
+---
+
+## 72. Inventaire des dépendances et audit de sécurité
+
+### 72.1. Inventaire des dépendances
+
+L'inventaire des dépendances permet de connaître les bibliothèques utilisées par l'API et le frontend.
+
+Les principales dépendances directes de l'API sont :
+
+| Dépendance | Version |
+
+|---|---|
+
+| cors | 2.8.6 |
+
+| express-rate-limit | 8.7.6 |
+
+| express | 5.3.0 |
+
+| helmet | 9.0.0 |
+
+| pg | 8.23.1 |
+
+| zod | 4.6.7 |
+
+Les principales dépendances du frontend sont :
+
+| Dépendance | Version |
+
+|---|---|
+
+| @types/canvas-confetti | 1.9.0 |
+
+| @types/node | 22.20.5 |
+
+| @types/react-dom | 19.3.0 |
+
+| @types/react | 19.3.0 |
+
+| canvas-confetti | 1.9.4 |
+
+| lucide-react | 0.468.0 |
+
+| next | 15.5.31 |
+
+| postcss | 8.5.35 |
+
+| react-dom | 19.3.1 |
+
+| react | 19.3.1 |
+
+| typescript | 5.9.3 |
+
+L'inventaire détaillé des arbres de dépendances a également été exporté au format JSON pendant l'analyse.
+
+### 72.2. Audit des dépendances
+
+Les commandes suivantes ont été utilisées :
+
+```powershell
+
+npm audit --prefix api
+
+npm audit
+
+```
+
+Les deux audits ont retourné :
+
+```text
+
+found 0 vulnerabilities
+
+```
+
+Les rapports Trivy précédemment générés indiquaient également zéro vulnérabilité pour l'API et le frontend.
+
+Il faut distinguer l'audit npm, l'analyse Trivy et l'inventaire des dépendances : ces contrôles sont complémentaires.
+
+### 72.3. Capture de l'inventaire
+
+![Inventaire des dépendances](images/etape-72-inventaire-des-dependances.png)
+
+*Figure 72.1 — Inventaire des dépendances du projet.*
+
+**Conclusion :** les dépendances ont été inventoriées et les audits npm réalisés n'ont signalé aucune vulnérabilité.
+
+---
+
+## 73. Analyse des licences open source
+
+### 73.1. Objectif
+
+L'analyse des licences permet d'identifier les conditions d'utilisation et de redistribution des composants open source intégrés aux applications.
+
+Les informations de licence ont été extraites des métadonnées des deux fichiers SBOM CycloneDX.
+
+Une licence non déclarée dans le SBOM indique une absence de métadonnée exploitable ; cela ne signifie pas automatiquement que le composant est dépourvu de licence.
+
+### 73.2. Résultats pour l'API
+
+| Licence ou expression | Composants |
+
+|---|---:|
+
+| MIT | 82 |
+
+| GPL-2.0-only | 8 |
+
+| ISC | 6 |
+
+| GPL-2.0-or-later ; LGPL-2.1-or-later | 3 |
+
+| Apache-2.0 | 2 |
+
+| NON DECLAREE | 2 |
+
+| MPL-2.0 ; MIT | 1 |
+
+| MIT ; BSD-2-Clause ; GPL-2.0-or-later | 1 |
+
+| Zlib | 1 |
+
+| BSD-3-Clause | 1 |
+
+| BSD-2-Clause | 1 |
+
+| **Total** | **108** |
+
+### 73.3. Résultats pour le frontend
+
+| Licence ou expression | Composants |
+
+|---|---:|
+
+| MIT | 19 |
+
+| Apache-2.0 | 8 |
+
+| GPL-2.0-only | 8 |
+
+| GPL-2.0-or-later ; LGPL-2.1-or-later | 3 |
+
+| ISC | 2 |
+
+| LGPL-3.0-or-later | 2 |
+
+| NON DECLAREE | 2 |
+
+| MPL-2.0 ; MIT | 1 |
+
+| MIT ; BSD-2-Clause ; GPL-2.0-or-later | 1 |
+
+| Zlib | 1 |
+
+| CC-BY-4.0 | 1 |
+
+| BSD-3-Clause | 1 |
+
+| BSD-2-Clause | 1 |
+
+| **Total** | **50** |
+
+### 73.4. Interprétation
+
+L'analyse met en évidence plusieurs familles de licences :
+
+- MIT et ISC : licences permissives ;
+
+- Apache-2.0 : licence permissive avec des dispositions complémentaires, notamment concernant les brevets ;
+
+- GPL et LGPL : licences copyleft dont les obligations doivent être examinées selon les modalités d'utilisation et de distribution ;
+
+- MPL-2.0 : licence copyleft au niveau des fichiers concernés ;
+
+- CC-BY-4.0 : licence de contenu avec obligation d'attribution.
+
+Les expressions composées doivent être conservées et interprétées correctement. Une simple présence dans le SBOM ne suffit pas à établir la conformité juridique du projet.
+
+Les composants avec une licence non déclarée nécessitent une vérification complémentaire auprès de leurs sources respectives.
+
+### 73.5. Conclusion de l'analyse
+
+L'inventaire des licences permet de disposer d'une première vue des obligations potentielles associées aux dépendances.
+
+Une revue juridique et technique complémentaire reste nécessaire avant toute redistribution commerciale du logiciel.
+
+**Bilan de l'activité 5 :** GitHub Actions, la génération des SBOM CycloneDX, l'inventaire des dépendances, les audits npm et l'analyse des métadonnées de licences constituent les éléments documentés de cette partie du projet DevSecOps.
