@@ -1,13 +1,15 @@
-﻿name: DevSecOps CI
+name: DevSecOps CI
 
 on:
   push:
     branches:
+      - 'activite-*'
       - activite-4
       - main
       - develop
   pull_request:
     branches:
+      - 'activite-*'
       - activite-4
       - main
       - develop
