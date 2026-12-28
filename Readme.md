@@ -1109,14 +1109,6 @@ Intégration de l'analyse de sécurité dans GitHub Actions.
 
 ![Pipeline GitHub Actions avec Trivy](images/etape-60-trivy-github-actions.png)
 
-## 👤 Auteur
-
-**Ferid Saad**
-- 📧 Email : [fersd2018@gmail.com](mailto:fersd2018@gmail.com)
-- 📞 Téléphone : [+216 97 460 346](tel:+21697460346)
-- 📍 Localisation : Tozeur, Tunisie
-- 🐙 GitHub : [github.com/ferid-saad](https://github.com/ferid-saad)
-
 ## 61. Installation et intégration de Harbor dans Jenkins
 
 ### 61.1. Présentation de Harbor
@@ -1590,3 +1582,13 @@ L'inventaire des licences permet de disposer d'une première vue des obligations
 Une revue juridique et technique complémentaire reste nécessaire avant toute redistribution commerciale du logiciel.
 
 **Bilan de l'activité 5 :** GitHub Actions, la génération des SBOM CycloneDX, l'inventaire des dépendances, les audits npm et l'analyse des métadonnées de licences constituent les éléments documentés de cette partie du projet DevSecOps.
+
+---
+
+## 👤 Auteur
+
+**Ferid Saad**
+- 📧 Email : [fersd2018@gmail.com](mailto:fersd2018@gmail.com)
+- 📞 Téléphone : [+216 97 460 346](tel:+21697460346)
+- 📍 Localisation : Tozeur, Tunisie
+- 🐙 GitHub : [github.com/ferid-saad](https://github.com/ferid-saad)
