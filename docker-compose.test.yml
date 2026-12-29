@@ -1,0 +1,12 @@
+# Étape 60 : ports de test, à utiliser avec docker-compose.yml
+# Ports différents pour ne pas gêner une application déjà lancée
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:5433:5432"
+  api:
+    ports: !override
+      - "127.0.0.1:4100:4000"
+  frontend:
+    ports: !override
+      - "127.0.0.1:3100:8080"

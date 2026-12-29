@@ -2,6 +2,8 @@
 
 Ce projet est une réinterprétation moderne et interactive du CV de **Ferid Saad** (initialement réalisé en HTML/CSS/JS dans le cadre du TP1 Déploiement & CI/CD), entièrement reconstruite avec **Next.js 15**, **React 19**, **TypeScript** et un design system **Vanilla CSS** ultra-moderne avec mode sombre/clair, terminal interactif et conteneurisation Docker DevSecOps.
 
+> Suivi du plan complet (étapes 1 à 311) : [docs/SUIVI-PLAN.md](docs/SUIVI-PLAN.md)
+
 ---
 
 ## 🌟 Points Forts & Fonctionnalités
@@ -26,14 +28,14 @@ Ce projet est une réinterprétation moderne et interactive du CV de **Ferid Saa
 ## 🚀 Démarrage Rapide en Local
 
 ### Prérequis
-- **Node.js** >= 18.x (testé sur v24.x)
+- **Node.js** >= 22.x (testé sur v24.x)
 - **npm** ou **yarn** / **pnpm**
 
 ### Installation et Lancement
 ```bash
-# 1. Cloner la branche 'portfilio'
-git clone -b portfilio https://github.com/ferid-saad/devsecops-portfolio.git
-cd TP1-Dep-App-CI-CD
+# 1. Cloner le dépôt
+git clone https://github.com/ferid-saad/devsecops-portfolio.git
+cd devsecops-portfolio
 
 # 2. Installer les dépendances
 npm install
@@ -57,13 +59,14 @@ npm run start
 Conformément à la philosophie DevSecOps du TP1, le projet comprend un `Dockerfile` multi-stage sécurisé et optimisé pour Next.js (sortie `standalone`) et un fichier `docker-compose.yml`.
 
 ### Caractéristiques de Sécurité :
-- **Image de base minimale** : Alpine Linux (`node:20-alpine`) pour minimiser la surface d'attaque.
+- **Image de base minimale** : Alpine Linux (`node:24-alpine`) pour minimiser la surface d'attaque.
 - **Utilisateur non-privilégié** : Exécution sous l'utilisateur système `nextjs` (UID 1001), sans aucun privilège root.
 - **Healthcheck actif** : `wget -qO- http://localhost:8080/ || exit 1` testé toutes les 30 secondes.
 - **Option no-new-privileges** activée dans Compose.
 
 ### 1. Lancement via Docker Compose
 ```bash
+cp .env.example .env   # puis choisir un mot de passe PostgreSQL
 docker compose up -d --build
 ```
 
@@ -72,7 +75,7 @@ Vérifiez le statut du conteneur :
 docker compose ps
 ```
 
-L'application est accessible sur [http://localhost:8081](http://localhost:8081).
+L'application est accessible sur [http://localhost:3000](http://localhost:3000).
 
 ### 2. Lancement manuel avec Docker CLI
 ```bash
@@ -670,9 +673,18 @@ Portfolio accessible sur la VM cible :
 
 ![Portfolio déployé](images/etape-43-portfolio.png)
 
-## Etape 44-45:Vagrant
+## Étapes 44 et 45 : Vagrant + Ansible — étude théorique (non réalisée)
 
-le fichier est créer mais probleme avec la virtualisation imbriquée à completer
+`vagrant up` échoue dans la VM d'administration : VT-x n'est pas disponible, car la virtualisation
+imbriquée n'est pas active. Le principe est le suivant :
+
+- **Étape 44** : le `Vagrantfile` décrit la VM (box, IP, mémoire) et déclare un *provisioner* Ansible.
+  `vagrant up` crée la VM, puis lance `ansible/deploy-portfolio.yml`, qui installe Docker et déploie
+  le Portfolio.
+- **Étape 45** : `vagrant destroy -f` supprime la VM et `vagrant up` la recrée à l'identique. Ce test
+  montre que l'environnement dépend uniquement du code versionné, et non de réglages manuels.
+
+Le playbook utilisé par ce scénario est le même que celui testé à l'étape 43 sur `server-3`.
 
 ## Étape 46 : route POST /api/contact
 
@@ -910,10 +922,10 @@ Enregistrer durablement les messages envoyés depuis le formulaire de contact da
 ### Implémentation
 - Utilisation du module `pg` (`Pool`).
 - Connexion à PostgreSQL via `DATABASE_URL`.
-- Création automatique de la table `contacts`.
+- Table `contacts` (créée par l'API à cette étape, puis par les migrations Prisma depuis l'étape 55).
 - Validation des données avec Zod.
 - Insertion SQL paramétrée pour prévenir les injections SQL.
-- Initialisation de la base avant le démarrage de l'API.
+- Vérification de la base avant le démarrage de l'API.
 
 ### Structure de la table
 
@@ -941,59 +953,113 @@ SELECT id, name, created_at
 FROM contacts
 ORDER BY id DESC
 LIMIT 5;
-
-**3. Capture d'écran**
 ```
+
 ![Validation de la persistance PostgreSQL](images/etape-54-postgresql.png)
 
-## XI. Tests automatisés et validation CI/CD
+## Étape 55 : migrations de base de données avec Prisma
 
-### Étape 55 : tests automatisés de l'API
+La table `contacts` était créée par l'API à chaque démarrage. Elle est maintenant décrite dans
+`api/prisma/schema.prisma` et créée par une migration versionnée dans Git :
 
-Les tests utilisent le module natif `node:test` et `node:assert/strict`.
-
-Fichier : `api/validation/contact.test.js`
-
-Scénarios testés :
-- Acceptation d'un contact valide.
-- Rejet d'un nom trop court.
-- Rejet d'une adresse email invalide.
-- Rejet d'un message trop court.
-- Rejet des champs supplémentaires.
-- Suppression des espaces inutiles.
-- Acceptation du sujet facultatif.
-
-**Résultat : 7 tests réussis, 0 échec.**
-![Tests automatisés de l'API](images/etape-55-tests.png)
-*Figure : exécution des sept tests automatisés de l'API.*
-
-Commande :
-
-```powershell
-npm --prefix .\api test
+```text
+api/
+├── prisma.config.mjs
+└── prisma/
+    ├── schema.prisma
+    └── migrations/20261229200000_create_contacts/migration.sql
 ```
 
-### Étape 56 : intégration continue avec GitHub Actions
+L'API garde le module `pg` pour ses requêtes : Prisma ne gère que le schéma.
 
-Workflow : `.github/workflows/ci.yml`
+Dans Docker Compose, le service `migrate` applique les migrations puis s'arrête. L'API ne démarre
+que si `migrate` a réussi (`service_completed_successfully`).
 
-Déclencheurs :
-- Push sur `activite-4`, `main` et `develop`.
-- Pull Request vers ces branches.
+Commande qui exécute les migrations :
 
-Stages :
-1. Checkout du dépôt.
-2. Configuration de Node.js 24.
-3. Installation des dépendances API.
-4. Exécution des tests API.
-5. Installation des dépendances frontend.
-6. Build de production Next.js.
+```bash
+docker compose run --rm migrate
+```
 
-**Résultat : workflow DevSecOps CI réussi sur GitHub Actions.**
-![Pipeline GitHub Actions](images/etape-55-pipeline-github-action.png)
-*Figure : exécution réussie du workflow GitHub Actions.*
+Hors de Docker, avec `DATABASE_URL` définie : `npm --prefix api run migrate`.
 
-### Étape 57 : intégration continue avec Jenkins
+**Base déjà existante** (table créée avant l'étape 55) : à faire une seule fois, pour indiquer à
+Prisma que la première migration est déjà appliquée, sans perdre les messages enregistrés :
+
+```bash
+docker compose run --rm migrate node_modules/.bin/prisma migrate resolve --applied 20261229200000_create_contacts
+```
+
+## Étape 56 : variables de connexion dans `.env.example`
+
+`.env.example` contient `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` et `DATABASE_URL`, avec
+des valeurs fictives. Le vrai fichier `.env` est exclu de Git et des images Docker (`.dockerignore`) :
+sans cette exclusion, Next.js le copie dans sa sortie `standalone`, donc dans l'image finale.
+
+# XIV. Tests applicatifs
+
+## Étape 57 : test automatisé du frontend
+
+Outils : Vitest, Testing Library et jsdom. Le fichier `tests/contact.test.tsx` vérifie que le
+formulaire de contact envoie les données et confirme l'envoi, et qu'il affiche l'erreur de l'API.
+
+```bash
+npm test
+```
+
+## Étape 58 : tests des routes de l'API
+
+L'application Express est créée par `createApp()` dans `api/app.js` ; `api/server.js` ne fait que la
+démarrer. Les tests lancent ainsi l'API sur un port libre, avec une fausse base de données.
+
+- `api/test/routes.test.js` : health, projects, skills, contact, 404 et en-têtes Helmet.
+- `api/validation/contact.test.js` : schéma Zod.
+
+```bash
+npm --prefix api test
+```
+
+![Tests automatisés de l'API](images/etape-55-tests.png)
+
+*Première série de tests (schéma Zod).*
+
+## Étape 59 : entrées invalides, injections et requêtes malformées
+
+Fichier : `api/test/security.test.js`, lancé avec la même commande.
+
+| Cas testé | Réponse attendue |
+|---|---|
+| Corps vide, tableau, mauvais type, champ non prévu, message trop long | 400, rien en base |
+| Injection NoSQL (`{"$gt": ""}`) ou SQL dans l'e-mail | 400, rien en base |
+| Injection SQL dans le message | 201, le texte reste une simple valeur (requête paramétrée) |
+| Pollution de prototype (`__proto__`) | Aucun effet sur les objets |
+| JSON malformé ou corps qui n'est pas du JSON | 400 |
+| Corps de plus de 10 Ko | 413 |
+| Trop de requêtes | 429 |
+| Panne de la base | 500, sans détail technique |
+
+Résultat pour les étapes 58 et 59 : **28 tests réussis, 0 échec**.
+
+## Étape 60 : test d'intégration frontend -> API -> PostgreSQL
+
+`api/test-integration/chain.test.js` envoie un message au frontend, puis le relit directement dans
+PostgreSQL. `docker-compose.test.yml` publie des ports de test (3100, 4100, 5433).
+
+```powershell
+docker compose -p portfolio-test -f docker-compose.yml -f docker-compose.test.yml up -d --build
+$env:FRONTEND_URL = "http://localhost:3100"
+$env:DATABASE_URL = "postgresql://<POSTGRES_USER>:<POSTGRES_PASSWORD>@localhost:5433/<POSTGRES_DB>"
+npm --prefix api run test:integration
+docker compose -p portfolio-test -f docker-compose.yml -f docker-compose.test.yml down -v
+```
+
+# XV. Jenkins : tests et images Docker
+
+## Étape 61 : tests exécutés automatiquement par Jenkins
+
+Le `Jenkinsfile` lance les stages `API Tests`, `Frontend Tests` et `Integration Tests` à chaque build.
+
+Première version du pipeline :
 
 Pipeline défini dans le fichier `Jenkinsfile`.
 
@@ -1027,9 +1093,167 @@ Correction technique : suppression du BOM UTF-8 au début du Jenkinsfile afin de
 | Jenkins | Build #7 réussi |
 | Build frontend Next.js | Réussi |
 
-## XII. Optimisation Docker et analyse de sécurité
+## Étapes 62 et 63 : images Docker avec le Git SHA comme tag
 
-### Étape 58 : optimisation des images Docker
+Le stage `Checkout` calcule le SHA court du commit, utilisé comme tag par tous les stages suivants :
+
+```groovy
+env.IMAGE_TAG = sh(script: 'git rev-parse --short=7 HEAD', returnStdout: true).trim()
+```
+
+```bash
+docker build -t "devsecops-api:$IMAGE_TAG" ./api
+docker build -t "devsecops-portfolio:$IMAGE_TAG" .
+```
+
+Un tag correspond donc à un seul commit, ce que `latest` ou un numéro de build ne garantit pas.
+
+# XVI. Pipeline DevSecOps Jenkins
+
+## Étapes 64 à 69 : contrôles de sécurité
+
+| Étape | Stage | Outil | Le pipeline échoue si |
+|---|---|---|---|
+| 64 | Secrets | Gitleaks | un secret est trouvé dans l'historique Git |
+| 65 | SAST | Semgrep | une alerte de niveau ERROR est trouvée |
+| 66 | Dépendances | npm audit | une vulnérabilité critique est trouvée |
+| 67 | Dépendances | OWASP Dependency-Check | un score CVSS est supérieur ou égal à 9 |
+| 68 | Images | Trivy | une vulnérabilité HIGH ou CRITICAL est trouvée |
+
+Les rapports sont archivés dans Jenkins (`reports/`).
+
+**Prérequis Jenkins :** Node.js 22 ou plus et Docker Compose.
+
+### Étape 67 : OWASP Dependency-Check — étude théorique (stage écrit, non exécuté)
+
+`npm audit` compare les paquets npm aux avis de sécurité publiés pour npm. Dependency-Check identifie
+les composants, les rapproche des CVE de la base NVD et attribue à chacun un score CVSS. Les deux
+outils se complètent : une faille absente d'une source peut figurer dans l'autre. En contrepartie, le
+rapprochement par nom de produit peut produire des faux positifs, à vérifier à la main.
+
+Le stage est présent dans le `Jenkinsfile` mais désactivé par défaut, car le premier téléchargement de
+la base NVD est long. Pour l'activer : créer le credential « Secret text » `nvd-api-key`, puis lancer
+le build avec le paramètre `RUN_DEPENDENCY_CHECK`.
+
+**Pipeline volontairement échoué (étape 69)** : sur une branche de démonstration jamais fusionnée, on
+commite une fausse clé AWS. La clé est construite en deux morceaux pour ne pas figurer dans ce README.
+
+```powershell
+git switch -c demo/pipeline-echec
+"const cle = '" + "AKIA" + "Q3ERT5YUI7OPAS2D" + "';" | Set-Content demo-secret.js
+git add demo-secret.js
+git commit -m "test: faux secret pour l'etape 69"
+```
+
+Le stage `Secrets - Gitleaks` échoue et aucune image n'est construite ni publiée.
+
+## Étape 68 : scan des images avec Trivy (résultats)
+
+Les images ont été analysées avec Trivy 0.77.0.
+
+| Image | CRITICAL | HIGH | MEDIUM | LOW |
+|---|---:|---:|---:|---:|
+| API | 0 | 0 | 0 | 0 |
+| Frontend | 0 | 0 | 4 | 0 |
+| Total | 0 | 0 | 4 | 0 |
+
+Aucune vulnérabilité CRITICAL ou HIGH n'a été détectée. Quatre vulnérabilités MEDIUM restent présentes dans l'image frontend.
+
+Rapports :
+- `reports/api-trivy-final.json`
+- `reports/frontend-trivy-final.json`
+
+### Bilan
+
+| Élément | Résultat |
+|---|---|
+| Dockerfiles | Optimisés |
+| Utilisateurs non-root | Configurés |
+| Healthchecks | Configurés |
+| Scan API | 0 vulnérabilité |
+| Scan frontend | 4 MEDIUM |
+| SBOM API et frontend | Générés et validés |
+
+
+## Étapes 68 et 73 : Trivy dans Jenkins et GitHub Actions
+
+L'analyse de sécurité des images Docker est intégrée dans les pipelines CI/CD.
+
+### 68.1 Pipeline Jenkins avec Trivy
+
+Le pipeline Jenkins exécute les analyses de vulnérabilités des images API et Frontend.
+
+- Trivy 0.77.0.
+- Analyse des vulnérabilités.
+- Génération des rapports JSON.
+- Contrôle des vulnérabilités HIGH et CRITICAL.
+- Cache Trivy persistant avec un volume Docker.
+- Timeout de téléchargement de la base augmenté à 15 minutes.
+
+![Pipeline Jenkins avec Trivy](images/etape-60-pipeline-jenkins-trivy.png)
+
+### 68.2 Pipeline GitHub Actions avec Trivy
+
+Intégration de l'analyse de sécurité dans GitHub Actions.
+
+![Pipeline GitHub Actions avec Trivy](images/etape-60-trivy-github-actions.png)
+
+# Activité 5 — GitHub Actions, SBOM et sécurité de la Supply Chain
+
+## Étapes 70 à 73 : intégration de GitHub Actions dans le pipeline CI/CD
+
+### 70.1. Déclenchement du workflow
+
+Un workflow GitHub Actions a été configuré dans :
+
+```text
+
+.github/workflows/ci.yml
+
+```
+
+Il permet d'automatiser les contrôles de qualité, les tests, la construction des applications et les analyses de sécurité.
+
+Le workflow est déclenché lors des événements `push` et `pull_request` sur les branches configurées : `activite-*`, `activite-4`, `main` et `develop`.
+
+### 70.2. Étapes du pipeline
+
+Le job `test-build-and-security` s'exécute sur un environnement `ubuntu-latest` avec Node.js 24.
+
+Les principales opérations sont :
+
+| Étape | Description |
+|---|---|
+| Checkout | Récupération du code source |
+| Setup Node.js | Configuration de Node.js 24 |
+| API dependencies | Installation des dépendances de l'API avec `npm ci` |
+| API tests | Exécution des tests de l'API |
+| Frontend dependencies | Installation des dépendances du frontend |
+| Frontend tests | Exécution des tests du frontend |
+| Frontend build | Construction de l'application Next.js |
+| Docker build | Construction des images Docker de l'API et du frontend |
+| SBOM API | Génération du SBOM CycloneDX de l'API |
+| SBOM Frontend | Génération du SBOM CycloneDX du frontend |
+| Trivy reports | Génération des rapports de vulnérabilités au format JSON |
+| Security scan | Analyse bloquante des vulnérabilités HIGH et CRITICAL |
+### 70.3. Conservation des rapports
+
+Les rapports sont publiés comme artefacts GitHub Actions :
+
+- `trivy-security-reports`
+
+- `devsecops-sbom-reports`
+
+La durée de conservation configurée est de 30 jours.
+
+**Résultat :** le pipeline automatise les tests, la construction des images, la génération des SBOM et les contrôles de sécurité.
+
+![Pipeline GitHub Actions](images/etape-55-pipeline-github-action.png)
+*Figure : exécution réussie du workflow GitHub Actions.*
+
+---
+
+## Étape 86 : optimisation des images Docker
 
 Les images frontend Next.js et API Express ont été optimisées avec Node.js 24 Alpine.
 
@@ -1045,73 +1269,9 @@ Mesures appliquées :
 
 ![Validation Docker](images/etape-58-valide.png)
 
-### Étape 59 : analyse de sécurité avec Trivy
+## Étapes 90 à 92 : installation et intégration de Harbor dans Jenkins
 
-Les images ont été analysées avec Trivy 0.77.0.
-
-| Image | CRITICAL | HIGH | MEDIUM | LOW |
-|---|---:|---:|---:|---:|
-| API | 0 | 0 | 0 | 0 |
-| Frontend | 0 | 0 | 4 | 0 |
-| Total | 0 | 0 | 4 | 0 |
-
-Aucune vulnérabilité CRITICAL ou HIGH n'a été détectée. Quatre vulnérabilités MEDIUM restent présentes dans l'image frontend.
-
-Rapports :
-- 
-eports/api-trivy-final.json
-- 
-eports/frontend-trivy-final.json
-
-### Génération des SBOM
-
-Deux inventaires logiciels CycloneDX JSON ont été générés et validés :
-
-- 
-eports/api-sbom.json
-- 
-eports/frontend-sbom.json
-
-![Génération des SBOM](images/etape-59-SBOM.png)
-
-### Bilan
-
-| Élément | Résultat |
-|---|---|
-| Dockerfiles | Optimisés |
-| Utilisateurs non-root | Configurés |
-| Healthchecks | Configurés |
-| Scan API | 0 vulnérabilité |
-| Scan frontend | 4 MEDIUM |
-| SBOM API et frontend | Générés et validés |
-
-
-## Étape 60 : Intégration de Trivy dans Jenkins et GitHub Actions
-
-L'analyse de sécurité des images Docker est intégrée dans les pipelines CI/CD.
-
-### 60.1 Pipeline Jenkins avec Trivy
-
-Le pipeline Jenkins exécute les analyses de vulnérabilités des images API et Frontend.
-
-- Trivy 0.77.0.
-- Analyse des vulnérabilités.
-- Génération des rapports JSON.
-- Contrôle des vulnérabilités HIGH et CRITICAL.
-- Cache Trivy persistant avec un volume Docker.
-- Timeout de téléchargement de la base augmenté à 15 minutes.
-
-![Pipeline Jenkins avec Trivy](images/etape-60-pipeline-jenkins-trivy.png)
-
-### 60.2 Pipeline GitHub Actions avec Trivy
-
-Intégration de l'analyse de sécurité dans GitHub Actions.
-
-![Pipeline GitHub Actions avec Trivy](images/etape-60-trivy-github-actions.png)
-
-## 61. Installation et intégration de Harbor dans Jenkins
-
-### 61.1. Présentation de Harbor
+### 90.1. Présentation de Harbor
 
 Harbor v2.16.0 est déployé sur le serveur `admin-ansible` comme registre privé d'images OCI/Docker. Il permet de centraliser les images produites par le pipeline CI/CD et de contrôler leur distribution.
 
@@ -1123,9 +1283,9 @@ Harbor v2.16.0 est déployé sur le serveur `admin-ansible` comme registre priv�
 
 ![Tableau de bord Harbor](images/etape-61-Harbor-dashboard.png)
 
-*Figure 61.1 — Tableau de bord Harbor et projet privé devsecops.*
+*Figure 90.1 — Tableau de bord Harbor et projet privé devsecops.*
 
-### 61.2. Installation et configuration HTTPS
+### 90.2. Installation et configuration HTTPS
 
 Harbor a été installé avec un espace de stockage dédié monté sur `/data/harbor`.
 
@@ -1157,13 +1317,13 @@ Les vérifications TLS ont confirmé :
 
 ![Installation de Harbor](images/etape-61-Harbor-installation.png)
 
-*Figure 61.2 — Installation et configuration de Harbor.*
+*Figure 90.2 — Installation et configuration de Harbor.*
 
 ![Connexion à Harbor](images/etape-61-Harbor-sign-in.png)
 
-*Figure 61.3 — Interface de connexion sécurisée à Harbor.*
+*Figure 90.3 — Interface de connexion sécurisée à Harbor.*
 
-### 61.3. Sécurisation du registre et compte robot
+### 90.3. Sécurisation du registre et compte robot
 
 Le projet privé `devsecops` a été créé dans Harbor afin de recevoir les images du projet.
 
@@ -1184,7 +1344,7 @@ Dans Jenkins, le secret du compte robot est stocké dans un credential de type U
 
 Le secret reste stocké dans Jenkins et n'est pas écrit en clair dans le Jenkinsfile.
 
-### 61.4. Vérification de l'intégrité de l'installateur avec Cosign
+### 90.4. Vérification de l'intégrité de l'installateur avec Cosign
 
 L'installateur officiel Harbor v2.16.0 a fait l'objet d'une vérification de signature avec Cosign avant son utilisation.
 
@@ -1192,9 +1352,9 @@ Cette étape contribue à vérifier l'authenticité et l'intégrité de l'artefa
 
 ![Vérification Cosign](images/etape-61-cosign.png)
 
-*Figure 61.4 — Vérification de l'installateur Harbor avec Cosign.*
+*Figure 90.4 — Vérification de l'installateur Harbor avec Cosign.*
 
-### 61.5. Intégration de Harbor dans le pipeline Jenkins
+### 90.5. Intégration de Harbor dans le pipeline Jenkins
 
 Une étape `Publish to Harbor` a été intégrée dans le Jenkinsfile.
 
@@ -1208,23 +1368,25 @@ Les principales opérations sont :
 4. Publication des images avec `docker push`.
 5. Déconnexion du registre avec `docker logout`.
 
+Depuis l'étape 63, le numéro de build est remplacé par le Git SHA du commit.
+
 Images publiées :
 
 ```text
-harbor.devsecops.local:8443/devsecops/devsecops-api:<BUILD_NUMBER>
-harbor.devsecops.local:8443/devsecops/devsecops-portfolio:<BUILD_NUMBER>
+harbor.devsecops.local:8443/devsecops/devsecops-api:<GIT_SHA>
+harbor.devsecops.local:8443/devsecops/devsecops-portfolio:<GIT_SHA>
 ```
 
 Les images correspondent respectivement à l'API et au frontend du projet.
 
 ![Publication des images dans Harbor](images/etape-61-publication-Harbor.png)
 
-*Figure 61.5 — Publication des images Docker dans le registre Harbor.*
+*Figure 90.5 — Publication des images Docker dans le registre Harbor.*
 ![Publication de l'image API dans Harbor](images/etape-61-publication-devesecops-api.png)
 
-*Figure 61.6 — Vérification complémentaire de la publication de l'image API.*
+*Figure 90.6 — Vérification complémentaire de la publication de l'image API.*
 
-### 61.6. Validation de l'intégration Jenkins–Harbor
+### 90.6. Validation de l'intégration Jenkins–Harbor
 
 Le build Jenkins numéro **13** a terminé avec succès.
 
@@ -1255,64 +1417,9 @@ Le projet Harbor affiche une consommation de stockage de **93,46 MiB**.
 
 **Conclusion :** l'intégration Jenkins–Harbor est opérationnelle. Les images de l'API et du frontend sont publiées dans le registre privé à l'issue du pipeline CI/CD.
 
----
+## Étapes 96 et 97 : génération et validation des SBOM avec CycloneDX
 
-# Activité 5 — GitHub Actions, SBOM et sécurité de la Supply Chain
-
-## 70. Intégration de GitHub Actions dans le pipeline CI/CD
-
-### 70.1. Déclenchement du workflow
-
-Un workflow GitHub Actions a été configuré dans :
-
-```text
-
-.github/workflows/ci.yml
-
-```
-
-Il permet d'automatiser les contrôles de qualité, les tests, la construction des applications et les analyses de sécurité.
-
-Le workflow est déclenché lors des événements `push` et `pull_request` sur les branches configurées : `activite-*`, `activite-4`, `main` et `develop`.
-
-### 70.2. Étapes du pipeline
-
-Le job `test-build-and-security` s'exécute sur un environnement `ubuntu-latest` avec Node.js 24.
-
-Les principales opérations sont :
-
-| Étape | Description |
-|---|---|
-| Checkout | Récupération du code source |
-| Setup Node.js | Configuration de Node.js 24 |
-| API dependencies | Installation des dépendances de l'API avec `npm ci` |
-| API tests | Exécution des tests de l'API |
-| Frontend dependencies | Installation des dépendances du frontend |
-| Frontend build | Construction de l'application Next.js |
-| Docker build | Construction des images Docker de l'API et du frontend |
-| SBOM API | Génération du SBOM CycloneDX de l'API |
-| SBOM Frontend | Génération du SBOM CycloneDX du frontend |
-| Trivy reports | Génération des rapports de vulnérabilités au format JSON |
-| Security scan | Analyse bloquante des vulnérabilités HIGH et CRITICAL |
-### 70.3. Conservation des rapports
-
-Les rapports sont publiés comme artefacts GitHub Actions :
-
-- `trivy-security-reports`
-
-- `devsecops-sbom-reports`
-
-La durée de conservation configurée est de 30 jours.
-
-**Résultat :** le pipeline automatise les tests, la construction des images, la génération des SBOM et les contrôles de sécurité.
-
-*Illustration : aucune capture spécifique de l'étape 70 n'est disponible dans le dossier images.*
-
----
-
-## 71. Génération et validation des SBOM avec CycloneDX
-
-### 71.1. Présentation du SBOM
+### 96.1. Présentation du SBOM
 
 Un SBOM (*Software Bill of Materials*) est un inventaire structuré des composants logiciels utilisés par une application.
 
@@ -1330,7 +1437,7 @@ Il permet notamment de :
 
 CycloneDX est un format standard permettant de représenter ces informations.
 
-### 71.2. Génération des SBOM
+### 96.2. Génération des SBOM
 
 Les deux fichiers générés par Trivy sont :
 
@@ -1344,7 +1451,7 @@ frontend-sbom.cdx.json
 
 Le format utilisé est CycloneDX JSON.
 
-### 71.3. Validation des résultats
+### 96.3. Validation des résultats
 
 Les fichiers générés ont été contrôlés. Les résultats obtenus sont :
 
@@ -1355,31 +1462,40 @@ Les fichiers générés ont été contrôlés. Les résultats obtenus sont :
 | Nombre de composants | 108 | 50 |
 Le nombre total est de 158 composants, sans déduplication entre les deux applications.
 
-### 71.4. Captures des résultats
+### Première génération des SBOM
+
+Deux inventaires logiciels CycloneDX JSON ont été générés et validés :
+
+- `reports/api-sbom.json`
+- `reports/frontend-sbom.json`
+
+![Génération des SBOM](images/etape-59-SBOM.png)
+
+### 96.4. Captures des résultats
 
 ![Génération des SBOM](images/etape-71-SBOM.png)
 
-*Figure 71.1 — Génération des SBOM avec CycloneDX.*
+*Figure 96.1 — Génération des SBOM avec CycloneDX.*
 
 ![SBOM de l'API](images/etape-71-api-sbom.png)
 
-*Figure 71.2 — Résultat du SBOM de l'API.*
+*Figure 96.2 — Résultat du SBOM de l'API.*
 
 ![SBOM du frontend](images/etape-71-frontend-sbom.png)
 
-*Figure 71.3 — Résultat du SBOM du frontend.*
+*Figure 96.3 — Résultat du SBOM du frontend.*
 
 ![Validation des SBOM](images/etape-71.png)
 
-*Figure 71.4 — Vérification des fichiers SBOM générés.*
+*Figure 96.4 — Vérification des fichiers SBOM générés.*
 
 **Conclusion :** les deux applications disposent d'un inventaire logiciel au format CycloneDX 1.7.
 
 ---
 
-## 72. Inventaire des dépendances et audit de sécurité
+## Étape 71 : inventaire des dépendances et audit de sécurité
 
-### 72.1. Objectif
+### 71.1. Objectif
 
 L'inventaire des dépendances permet d'identifier les bibliothèques utilisées par le frontend et l'API, de connaître les versions déclarées dans les fichiers `package.json` et de vérifier les versions verrouillées dans les fichiers `package-lock.json`.
 
@@ -1390,7 +1506,7 @@ Deux rapports JSON ont été générés à partir des manifestes et des fichiers
 
 Chaque entrée contient le nom du paquet, la version déclarée et la version verrouillée.
 
-### 72.2. Inventaire des dépendances du frontend
+### 71.2. Inventaire des dépendances du frontend
 
 **Dépendances directes :**
 
@@ -1413,7 +1529,7 @@ Chaque entrée contient le nom du paquet, la version déclarée et la version ve
 | postcss | ^8.5.18 | 8.5.35 |
 | typescript | ^5.7.2 | 5.9.3 |
 
-### 72.3. Inventaire des dépendances de l'API
+### 71.3. Inventaire des dépendances de l'API
 
 | Dépendance | Version déclarée | Version verrouillée |
 |---|---|---|
@@ -1424,7 +1540,7 @@ Chaque entrée contient le nom du paquet, la version déclarée et la version ve
 | pg | ^8.23.1 | 8.23.1 |
 | zod | ^4.6.7 | 4.6.7 |
 
-### 72.4. Génération et validation des rapports JSON
+### 71.4. Génération et validation des rapports JSON
 
 Les rapports ont été générés automatiquement avec Node.js à partir de `package.json` et `package-lock.json`.
 
@@ -1446,7 +1562,7 @@ Une vérification complémentaire a confirmé l'absence de chemins locaux Window
 
 Ces rapports présentent les dépendances directes. Les fichiers `package-lock.json` conservent les informations détaillées nécessaires à la résolution de l'arbre complet des dépendances.
 
-### 72.5. Audit de sécurité des dépendances
+### 71.5. Audit de sécurité des dépendances
 
 Les commandes suivantes ont été utilisées :
 
@@ -1471,21 +1587,21 @@ Il faut distinguer les contrôles réalisés :
 
 Ces outils apportent des contrôles complémentaires dans la chaîne DevSecOps.
 
-### 72.6. Capture de l'inventaire
+### 71.6. Capture de l'inventaire
 
 ![Inventaire des dépendances](images/etape-72-inventaire-des-dependances.png)
 
-*Figure 72.1 — Inventaire des dépendances du projet.*
+*Figure 71.1 — Inventaire des dépendances du projet.*
 
-### 72.7. Conclusion
+### 71.7. Conclusion
 
 L'inventaire des dépendances directes du frontend et de l'API a été généré et validé. Les versions déclarées ont été comparées aux versions verrouillées.
 
 Les audits npm réalisés n'ont signalé aucune vulnérabilité. Les résultats Trivy précédemment obtenus complètent cette vérification.
 
-## 73. Analyse des licences open source
+## Complément : analyse des licences open source
 
-### 73.1. Objectif et méthode
+### Licences 1 — Objectif et méthode
 
 L'analyse des licences open source permet d'identifier les informations de licence déclarées pour les composants logiciels intégrés au frontend et à l'API.
 
@@ -1498,7 +1614,7 @@ Les métadonnées ont été examinées à partir des propriétés `components` e
 
 L'objectif est de dresser un inventaire des licences déclarées et de repérer les composants pour lesquels aucune information de licence exploitable n'est présente dans le SBOM.
 
-### 73.2. Résultats de l'API
+### Licences 2 — Résultats de l'API
 
 Le SBOM de l'API contient 108 composants et 112 occurrences de métadonnées de licence.
 
@@ -1516,7 +1632,7 @@ Le SBOM de l'API contient 108 composants et 112 occurrences de métadonnées de 
 | Zlib | 1 |
 | **Total** | **112** |
 
-### 73.3. Résultats du frontend
+### Licences 3 — Résultats du frontend
 
 Le SBOM du frontend contient 50 composants et 54 occurrences de métadonnées de licence.
 
@@ -1536,7 +1652,7 @@ Le SBOM du frontend contient 50 composants et 54 occurrences de métadonnées de
 | Zlib | 1 |
 | **Total** | **54** |
 
-### 73.4. Composants sans licence déclarée
+### Licences 4 — Composants sans licence déclarée
 
 L'analyse a identifié deux composants sans métadonnée de licence exploitable dans chaque SBOM.
 
@@ -1551,7 +1667,7 @@ L'absence de métadonnée dans un SBOM ne signifie pas que le composant est dép
 
 Une vérification complémentaire doit être réalisée à partir des fichiers de licence, des métadonnées des paquets npm et des informations officielles des images de conteneurs concernées.
 
-### 73.5. Interprétation des licences
+### Licences 5 — Interprétation des licences
 
 Les résultats font apparaître plusieurs familles de licences :
 
@@ -1566,7 +1682,7 @@ Les résultats font apparaître plusieurs familles de licences :
 
 La présence d'une licence dans le SBOM ne constitue pas, à elle seule, une preuve de conformité juridique.
 
-### 73.6. Limites et recommandations
+### Licences 6 — Limites et recommandations
 
 Cette analyse repose sur les métadonnées présentes dans les SBOM au moment de leur génération.
 
@@ -1580,7 +1696,7 @@ Les recommandations sont les suivantes :
 4. Actualiser les SBOM après toute modification significative des dépendances.
 5. Intégrer progressivement les contrôles de licences dans le pipeline CI/CD.
 
-### 73.7. Conclusion
+### Licences 7 — Conclusion
 
 L'analyse automatisée des deux SBOM CycloneDX 1.7 a permis d'identifier 108 composants pour l'API et 50 pour le frontend.
 
@@ -1590,7 +1706,7 @@ Ces résultats fournissent une première visibilité sur les licences des compos
 
 **Bilan de l'activité 5 :** l'intégration de GitHub Actions, la génération des SBOM CycloneDX, l'inventaire des dépendances, les audits npm et l'analyse des métadonnées de licences constituent les éléments documentés de cette activité DevSecOps.
 
-### 73.8. Capture d'écran des résultats
+### Licences 8 — Capture d'écran des résultats
 
 ![Analyse des licences open source - API et frontend](images/etape-73-analyse-licences.png)
 ## 👤 Auteur

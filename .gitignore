@@ -30,3 +30,14 @@ Thumbs.db
 
 # Harbor local secrets - never commit
 /harbor.txt
+
+# Rapports produits par les pipelines
+/reports/*-ci.json
+/reports/dependency-check*
+
+# Sauvegardes locales du README
+/README-backup-*.md
+/Readme-backup-*.md
+/Readme-before-*.md
+/Readme-preview-*.md
+/README-steps-*.md
