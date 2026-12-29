@@ -983,6 +983,10 @@ docker compose run --rm migrate
 
 Hors de Docker, avec `DATABASE_URL` définie : `npm --prefix api run migrate`.
 
+![Migration appliquée](images/etape-55-migration.png)
+
+*Migration appliquée dans GitHub Actions.*
+
 **Base déjà existante** (table créée avant l'étape 55) : à faire une seule fois, pour indiquer à
 Prisma que la première migration est déjà appliquée, sans perdre les messages enregistrés :
 
@@ -1052,6 +1056,10 @@ $env:DATABASE_URL = "postgresql://<POSTGRES_USER>:<POSTGRES_PASSWORD>@localhost:
 npm --prefix api run test:integration
 docker compose -p portfolio-test -f docker-compose.yml -f docker-compose.test.yml down -v
 ```
+
+Le même test est lancé à chaque exécution du workflow GitHub Actions :
+
+![Test d'intégration réussi](images/etape-60-integration.png)
 
 # XV. Jenkins : tests et images Docker
 
@@ -1200,58 +1208,108 @@ Intégration de l'analyse de sécurité dans GitHub Actions.
 
 # Activité 5 — GitHub Actions, SBOM et sécurité de la Supply Chain
 
-## Étapes 70 à 73 : intégration de GitHub Actions dans le pipeline CI/CD
+Les étapes marquées « étude théorique » sont expliquées mais n'ont pas été réalisées.
 
-### 70.1. Déclenchement du workflow
+## Étapes 70 à 73 : workflow GitHub Actions
 
-Un workflow GitHub Actions a été configuré dans :
+Fichier : `.github/workflows/ci.yml`, lancé à chaque push et Pull Request sur `activite-*`, `main` et
+`develop`.
 
-```text
+| Job | Étape | Contrôle | Le job échoue si |
+|---|---|---|---|
+| `tests` | 70 | Tests de l'API et du frontend | un test échoue |
+| `secrets` | 71 | Gitleaks sur tout l'historique Git | un secret est trouvé |
+| `sast` | 71 | Semgrep | une alerte de niveau ERROR est trouvée |
+| `dependencies` | 71 | `npm audit` | une vulnérabilité critique est trouvée |
+| `images` | 72, 73 | Construction, test d'intégration, SBOM, scan Trivy | une vulnérabilité HIGH ou CRITICAL est trouvée |
 
-.github/workflows/ci.yml
+Le job `images` attend la réussite des quatre autres. Les rapports Trivy et les SBOM sont conservés
+30 jours dans l'artefact `security-reports`.
 
-```
+![Workflow GitHub Actions réussi](images/etape-70-workflow.png)
 
-Il permet d'automatiser les contrôles de qualité, les tests, la construction des applications et les analyses de sécurité.
+*Exécution réussie des cinq jobs.*
 
-Le workflow est déclenché lors des événements `push` et `pull_request` sur les branches configurées : `activite-*`, `activite-4`, `main` et `develop`.
+Un contrôle en échec bloque la livraison. Ici, le premier essai de publication sur GHCR a échoué, puis a
+été corrigé dans le commit `1883e97` :
 
-### 70.2. Étapes du pipeline
+![Workflow en échec](images/etape-81-controle-en-echec.png)
 
-Le job `test-build-and-security` s'exécute sur un environnement `ubuntu-latest` avec Node.js 24.
-
-Les principales opérations sont :
-
-| Étape | Description |
-|---|---|
-| Checkout | Récupération du code source |
-| Setup Node.js | Configuration de Node.js 24 |
-| API dependencies | Installation des dépendances de l'API avec `npm ci` |
-| API tests | Exécution des tests de l'API |
-| Frontend dependencies | Installation des dépendances du frontend |
-| Frontend tests | Exécution des tests du frontend |
-| Frontend build | Construction de l'application Next.js |
-| Docker build | Construction des images Docker de l'API et du frontend |
-| SBOM API | Génération du SBOM CycloneDX de l'API |
-| SBOM Frontend | Génération du SBOM CycloneDX du frontend |
-| Trivy reports | Génération des rapports de vulnérabilités au format JSON |
-| Security scan | Analyse bloquante des vulnérabilités HIGH et CRITICAL |
-### 70.3. Conservation des rapports
-
-Les rapports sont publiés comme artefacts GitHub Actions :
-
-- `trivy-security-reports`
-
-- `devsecops-sbom-reports`
-
-La durée de conservation configurée est de 30 jours.
-
-**Résultat :** le pipeline automatise les tests, la construction des images, la génération des SBOM et les contrôles de sécurité.
+Première version du workflow :
 
 ![Pipeline GitHub Actions](images/etape-55-pipeline-github-action.png)
-*Figure : exécution réussie du workflow GitHub Actions.*
 
----
+## Étape 74 : CodeQL et comparaison avec Semgrep
+
+CodeQL est activé avec la configuration par défaut de GitHub.
+
+![Alertes CodeQL](images/etape-74-codeql.png)
+
+| Critère | CodeQL | Semgrep |
+|---|---|---|
+| Alertes trouvées | 0 | 0 de niveau ERROR |
+| Code analysé | `main` : JavaScript/TypeScript et workflows | `activite-5` : `app`, `components`, `lib`, `api` |
+| Méthode | Suit le trajet des données dans tout le code | Recherche des motifs, fichier par fichier |
+| Configuration | Dans l'interface de GitHub | Dans `ci.yml`, avec les règles choisies |
+| Résultats | Onglet Security and quality | Logs du job `sast` |
+| Usage hors de GitHub | Limité par sa licence | Oui, le même stage existe dans Jenkins |
+
+Les deux outils n'ont pas analysé la même branche : le résultat « 0 alerte » ne permet donc pas de les
+départager. Une absence d'alerte ne prouve pas non plus l'absence de faille.
+
+## Étape 76 : permissions du GITHUB_TOKEN
+
+Le workflow n'a que `contents: read` par défaut. Seul le job `images` reçoit deux droits de plus :
+`packages: write` pour publier sur GHCR et `id-token: write` pour signer avec Cosign.
+
+## Étape 77 : actions épinglées par SHA
+
+```yaml
+- uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+```
+
+Un tag comme `v4` peut être déplacé vers un autre code ; un SHA de commit ne le peut pas.
+
+**Pourquoi la CI/CD est une surface d'attaque :** le pipeline exécute du code externe (actions,
+paquets npm, images), possède des jetons d'accès et produit ce qui sera déployé. Une action compromise
+peut voler un secret ou modifier une image sans toucher au code du dépôt. D'où les permissions
+minimales, l'épinglage par SHA, les scans et la signature des images.
+
+## Étape 78 : comparaison entre GitHub Actions et Jenkins
+
+| Critère | GitHub Actions | Jenkins |
+|---|---|---|
+| Hébergement | Machines temporaires de GitHub | Serveur à installer et à maintenir |
+| Configuration | YAML | Groovy (`Jenkinsfile`) |
+| Exécution | Quatre contrôles en parallèle | Stages les uns après les autres |
+| Environnement | Neuf à chaque exécution | Conservé entre les builds, à nettoyer |
+| Secrets | `GITHUB_TOKEN` temporaire | Credentials enregistrés dans Jenkins |
+| Registre utilisé | GHCR | Harbor (réseau local) |
+| Point fort | Rien à maintenir, rapide à mettre en place | Accès au réseau privé, contrôle complet |
+
+Dans ce projet, le workflow complet dure environ quatre minutes sur GitHub. La construction des images
+sur la VM locale a été interrompue après plus d'une heure.
+
+## Étapes 79 et 82 : stratégie Git et Conventional Commits
+
+Une branche par activité (`activite-4`, `activite-5`…), avec une sous-branche pour un lot d'étapes
+(`activite-4-etapes-55-69`), puis Pull Request et fusion. Les messages suivent la forme
+`type(portée): description` :
+
+```text
+feat(activite-4): migrations Prisma, tests et pipeline DevSecOps
+fix(ci): publication des images sur GHCR
+```
+
+Types utilisés : `feat` (fonctionnalité), `fix` (correction), `docs`, `ci` et `test`.
+
+## Étapes 83 et 84 : versions et releases — étude théorique (non réalisée)
+
+- **Semantic Versioning** : dans `MAJOR.MINOR.PATCH`, MAJOR change en cas de rupture de compatibilité,
+  MINOR pour une fonctionnalité et PATCH pour une correction.
+- **semantic-release** lit les commits depuis la dernière version : `fix` augmente PATCH, `feat`
+  augmente MINOR et `BREAKING CHANGE` augmente MAJOR. Il crée ensuite le tag, le changelog et la
+  release GitHub. Les Conventional Commits sont donc indispensables à son fonctionnement.
 
 ## Étape 86 : optimisation des images Docker
 
@@ -1268,6 +1326,15 @@ Mesures appliquées :
 ![Optimisation Docker](images/etape-58-docker.png)
 
 ![Validation Docker](images/etape-58-valide.png)
+
+## Étapes 85 et 87 à 89 : optimisation des images — étude théorique (non réalisée)
+
+- **Mesures (85, 87)** : comparer avant et après la taille (`docker image ls`), la durée du build et le
+  nombre de vulnérabilités (Trivy). Un build multi-stage réduit surtout la taille et les
+  vulnérabilités, car les outils de construction restent hors de l'image finale.
+- **BuildKit / Buildx (88)** : construit les stages indépendants en parallèle et réutilise le cache.
+- **Multi-architecture (89)** : `docker buildx build --platform linux/amd64,linux/arm64 --push` publie
+  un seul tag pour deux architectures. Docker choisit la bonne image selon la machine.
 
 ## Étapes 90 à 92 : installation et intégration de Harbor dans Jenkins
 
@@ -1417,6 +1484,20 @@ Le projet Harbor affiche une consommation de stockage de **93,46 MiB**.
 
 **Conclusion :** l'intégration Jenkins–Harbor est opérationnelle. Les images de l'API et du frontend sont publiées dans le registre privé à l'issue du pipeline CI/CD.
 
+## Étapes 93 à 95 : Harbor avancé — étude théorique (non réalisée)
+
+- **Scan automatique (93)** : Harbor peut lancer Trivy à chaque push. Il complète le scan du pipeline,
+  car une image déjà publiée peut devenir vulnérable quand une nouvelle CVE est annoncée.
+- **Rétention (94)** : une règle garde par exemple les 10 derniers tags et supprime les autres. Le
+  *garbage collection* libère ensuite l'espace disque.
+
+| Critère (95) | GHCR | Harbor |
+|---|---|---|
+| Hébergement | GitHub | Serveur à administrer |
+| Droits | Liés au dépôt et au compte GitHub | Projets, rôles et robot accounts |
+| Scan et rétention | À ajouter dans la CI | Intégrés |
+| Usage adapté | Projet déjà sur GitHub | Entreprise, réseau privé |
+
 ## Étapes 96 et 97 : génération et validation des SBOM avec CycloneDX
 
 ### 96.1. Présentation du SBOM
@@ -1492,6 +1573,49 @@ Deux inventaires logiciels CycloneDX JSON ont été générés et validés :
 **Conclusion :** les deux applications disposent d'un inventaire logiciel au format CycloneDX 1.7.
 
 ---
+
+## Étapes 99 et 100 : signature des images avec Cosign
+
+Après le scan, le job `images` publie les images sur GHCR avec le SHA du commit comme tag, puis signe
+leur digest. La signature est « sans clé » : GitHub fournit une identité temporaire au workflow, il n'y
+a donc aucune clé privée à stocker.
+
+| Image (tag `1883e97`) | Résultat |
+|---|---|
+| `ghcr.io/ferid-saad/devsecops-api` | signée et vérifiée |
+| `ghcr.io/ferid-saad/devsecops-api-migrate` | signée et vérifiée |
+| `ghcr.io/ferid-saad/devsecops-portfolio` | signée et vérifiée |
+
+Commande de vérification :
+
+```bash
+cosign verify \
+  --certificate-identity https://github.com/ferid-saad/devsecops-portfolio/.github/workflows/ci.yml@refs/heads/activite-5 \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  ghcr.io/ferid-saad/devsecops-api:1883e97
+```
+
+Elle contrôle deux choses : l'image n'a pas été modifiée, et elle vient bien de ce workflow. Le
+workflow lance cette vérification juste après la signature :
+
+![Images signées et vérifiées](images/etape-100-cosign.png)
+
+## Étapes 98 et 101 à 105 : supply chain — étude théorique (non réalisée)
+
+- **SBOM de release (98)** : joindre le SBOM à chaque release permet de savoir, des mois plus tard, si
+  une version livrée contient un composant devenu vulnérable.
+- **Provenance (101, 102)** : une attestation signée indique quel dépôt, quel commit et quel workflow
+  ont produit l'image. L'action `actions/attest-build-provenance` la génère et
+  `gh attestation verify` la contrôle.
+- **in-toto (103)** : format qui décrit et signe chaque étape de fabrication d'un artefact.
+- **SLSA (103)** : niveaux de confiance du build. Le niveau 1 demande une provenance, le niveau 2 une
+  provenance signée par une plateforme hébergée, le niveau 3 un build isolé et difficile à falsifier.
+  Ce projet signe ses images sur une plateforme hébergée mais ne publie pas encore de provenance : il
+  n'atteint donc formellement aucun de ces niveaux. Ajouter l'attestation permettrait de viser le
+  niveau 2.
+- **Refus d'une image non signée (104, 105)** : `cosign verify` renvoie une erreur sans signature
+  valide, ce qui arrête le pipeline avant le déploiement. Dans Kubernetes, une policy Kyverno
+  `verifyImages` applique la même règle à l'entrée du cluster.
 
 ## Étape 71 : inventaire des dépendances et audit de sécurité
 

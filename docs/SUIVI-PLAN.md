@@ -18,9 +18,9 @@
 | 43 | Déploiement Ansible | Fait | |
 | 44 et 45 | Vagrant + Ansible, destruction et recréation | Théorie | |
 | 46 à 54 | API sécurisée, PostgreSQL | Fait | |
-| 55 et 56 | Prisma, `.env.example` | À valider | `etape-55-migration.png` |
-| 57 à 59 | Tests frontend, API et sécurité | À valider | `etape-57-tests-frontend.png`, `etape-59-tests-securite.png` |
-| 60 | Test d'intégration | À valider | `etape-60-integration.png` |
+| 55 et 56 | Prisma, `.env.example` | Fait (validé dans GitHub Actions) | `etape-55-migration.png` |
+| 57 à 59 | Tests frontend, API et sécurité | Fait | `etape-57-tests-frontend.png`, `etape-59-tests-securite.png` |
+| 60 | Test d'intégration | Fait (validé dans GitHub Actions) | `etape-60-integration.png` |
 | 61 à 63 | Jenkins : tests, images, tag Git SHA | À valider | `etape-61-stages.png`, `etape-63-images-sha.png` |
 | 64, 65, 66, 68 | Gitleaks, Semgrep, npm audit, Trivy | À valider | (pipeline complet, étape 69) |
 | 67 | Dependency-Check | Théorie (stage écrit, désactivé) | |
@@ -30,19 +30,18 @@
 
 | Étapes | Sujet | État |
 |---|---|---|
-| 70, 72, 73 | GitHub Actions : tests, images, Trivy | Fait (tests du frontend ajoutés, à valider) |
-| 71 | Secrets, SAST et dépendances dans GitHub Actions | À faire (audit npm manuel et inventaire faits) |
-| 74 et 75 | CodeQL, Dependabot | À faire |
-| 76 | Permissions du GITHUB_TOKEN | Fait (`contents: read`) |
-| 77 et 78 | Actions épinglées par SHA, comparaison avec Jenkins | À faire |
-| 79 à 84 | Git workflow, protection de `main`, semantic-release | À faire |
-| 85 et 87 | Mesures avant/après optimisation | À faire |
-| 86 | Images multi-stage | Fait pour le frontend, à valider pour l'API |
-| 88 et 89 | Buildx, multi-architecture | À faire |
+| 70 à 74 | GitHub Actions, scans, Trivy, CodeQL | Fait |
+| 75 | Dependabot | À faire |
+| 76 à 79, 82 | Permissions, SHA, comparaison, stratégie Git, commits | Fait |
+| 80 et 81 | Protection de `main`, Pull Request bloquée | À faire |
+| 83 et 84 | Versions, semantic-release | Théorie |
+| 86 | Images multi-stage | Fait |
+| 85, 87 à 89 | Mesures, Buildx, multi-architecture | Théorie |
 | 90 à 92 | Harbor, publication, robot account | Fait |
-| 93 à 95 | Scan Harbor, rétention, comparaison GHCR | À faire |
+| 93 à 95 | Scan Harbor, rétention, comparaison GHCR | Théorie |
 | 96 et 97 | SBOM en artefact | Fait avec Trivy (le plan demande Syft) |
-| 98 à 105 | SBOM de release, Cosign, provenance, SLSA | À faire (Cosign n'a servi qu'à vérifier l'installateur Harbor) |
+| 99 et 100 | Signature et vérification Cosign | Fait |
+| 98, 101 à 105 | SBOM de release, provenance, SLSA | Théorie |
 
 ## Activités 6 à 10
 

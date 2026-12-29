@@ -1,0 +1,17 @@
+# Étape 75 : mises à jour automatiques proposées par Pull Request
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: ["/", "/api"]
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      npm-mineures:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
