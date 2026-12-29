@@ -1957,6 +1957,18 @@ sans Terraform.
 
 ![Vérification avec AWS CLI](images/etape-122-verification.png)
 
+## Étape 123 : destruction des ressources
+
+```powershell
+terraform destroy
+aws --profile floci --endpoint-url $ep s3 ls
+```
+
+Les quatre ressources sont supprimées. Le bucket `demo-portfolio` reste présent : Terraform ne détruit que
+les ressources inscrites dans son state.
+
+![Résultat de terraform destroy](images/etape-123-destroy.png)
+
 ## Étapes 124 à 133 : Terraform avancé — étude théorique (non réalisée)
 
 - **Modules (124)** : dossier de ressources réutilisable, appelé avec des paramètres différents.

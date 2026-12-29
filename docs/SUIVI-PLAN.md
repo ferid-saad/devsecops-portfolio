@@ -47,9 +47,9 @@
 
 | Activité | Étapes | Sujet | État |
 |---|---|---|---|
-| 6 | 106 à 109, 117 à 122 | Floci, S3, premier projet Terraform | Fait |
+| 6 | 106 à 109, 117 à 123 | Floci, S3, premier projet Terraform | Fait |
 | 6 | 110 à 116, 124 à 135 | Autres services, Terraform avancé, Terraform + Ansible | Théorie |
-| 6 | 123, 136 à 143 | `terraform destroy`, déploiement sur K3s | À faire |
+| 6 | 136 à 143 | Déploiement sur K3s | À faire |
 | 7 | 144 à 189 | Kubernetes : Ansible, HTTPS, RBAC, réseau, Kyverno, Vault, Falco | À faire |
 | 8 | 190 à 242 | Helm, Kustomize, Argo CD, monitoring, traces, logs, ZAP, k6 | À faire |
 | 9 | 243 à 268 | Argo Rollouts, CloudNativePG, Velero, Keycloak, Istio, runners | À faire |
