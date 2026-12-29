@@ -1485,74 +1485,114 @@ Les audits npm réalisés n'ont signalé aucune vulnérabilité. Les résultats 
 
 ## 73. Analyse des licences open source
 
-### 73.1. Objectif
+### 73.1. Objectif et méthode
 
-L'analyse des licences permet d'identifier les conditions d'utilisation et de redistribution des composants open source intégrés aux applications.
+L'analyse des licences open source permet d'identifier les informations de licence déclarées pour les composants logiciels intégrés au frontend et à l'API.
 
-Les informations de licence ont été extraites des métadonnées des deux fichiers SBOM CycloneDX.
+Cette analyse repose sur les deux rapports SBOM au format CycloneDX 1.7 :
 
-Une licence non déclarée dans le SBOM indique une absence de métadonnée exploitable ; cela ne signifie pas automatiquement que le composant est dépourvu de licence.
+- `reports/api-sbom.json`
+- `reports/frontend-sbom.json`
 
-### 73.2. Résultats pour l'API
+Les métadonnées ont été examinées à partir des propriétés `components` et `licenses` des fichiers JSON.
 
-| Licence ou expression | Composants |
+L'objectif est de dresser un inventaire des licences déclarées et de repérer les composants pour lesquels aucune information de licence exploitable n'est présente dans le SBOM.
+
+### 73.2. Résultats de l'API
+
+Le SBOM de l'API contient 108 composants et 112 occurrences de métadonnées de licence.
+
+| Licence | Occurrences |
 |---|---:|
-| MIT | 82 |
+| MIT | 84 |
 | GPL-2.0-only | 8 |
 | ISC | 6 |
-| GPL-2.0-or-later ; LGPL-2.1-or-later | 3 |
+| GPL-2.0-or-later | 4 |
+| LGPL-2.1-or-later | 3 |
 | Apache-2.0 | 2 |
-| NON DECLAREE | 2 |
-| MPL-2.0 ; MIT | 1 |
-| MIT ; BSD-2-Clause ; GPL-2.0-or-later | 1 |
-| Zlib | 1 |
+| BSD-2-Clause | 2 |
 | BSD-3-Clause | 1 |
-| BSD-2-Clause | 1 |
-| **Total** | **108** |
-### 73.3. Résultats pour le frontend
+| MPL-2.0 | 1 |
+| Zlib | 1 |
+| **Total** | **112** |
 
-| Licence ou expression | Composants |
+### 73.3. Résultats du frontend
+
+Le SBOM du frontend contient 50 composants et 54 occurrences de métadonnées de licence.
+
+| Licence | Occurrences |
 |---|---:|
-| MIT | 19 |
+| MIT | 21 |
 | Apache-2.0 | 8 |
 | GPL-2.0-only | 8 |
-| GPL-2.0-or-later ; LGPL-2.1-or-later | 3 |
+| GPL-2.0-or-later | 4 |
+| LGPL-2.1-or-later | 3 |
 | ISC | 2 |
+| BSD-2-Clause | 2 |
 | LGPL-3.0-or-later | 2 |
-| NON DECLAREE | 2 |
-| MPL-2.0 ; MIT | 1 |
-| MIT ; BSD-2-Clause ; GPL-2.0-or-later | 1 |
-| Zlib | 1 |
-| CC-BY-4.0 | 1 |
 | BSD-3-Clause | 1 |
-| BSD-2-Clause | 1 |
-| **Total** | **50** |
-### 73.4. Interprétation
+| CC-BY-4.0 | 1 |
+| MPL-2.0 | 1 |
+| Zlib | 1 |
+| **Total** | **54** |
 
-L'analyse met en évidence plusieurs familles de licences :
+### 73.4. Composants sans licence déclarée
 
-- MIT et ISC : licences permissives ;
+L'analyse a identifié deux composants sans métadonnée de licence exploitable dans chaque SBOM.
 
-- Apache-2.0 : licence permissive avec des dispositions complémentaires, notamment concernant les brevets ;
+| SBOM | Composant | Résultat |
+|---|---|---|
+| API | alpine | Licence non déclarée |
+| API | devsecops-api | Licence non déclarée |
+| Frontend | alpine | Licence non déclarée |
+| Frontend | portfolio-ferid-saad-nextjs | Licence non déclarée |
 
-- GPL et LGPL : licences copyleft dont les obligations doivent être examinées selon les modalités d'utilisation et de distribution ;
+L'absence de métadonnée dans un SBOM ne signifie pas que le composant est dépourvu de licence.
 
-- MPL-2.0 : licence copyleft au niveau des fichiers concernés ;
+Une vérification complémentaire doit être réalisée à partir des fichiers de licence, des métadonnées des paquets npm et des informations officielles des images de conteneurs concernées.
 
-- CC-BY-4.0 : licence de contenu avec obligation d'attribution.
+### 73.5. Interprétation des licences
 
-Les expressions composées doivent être conservées et interprétées correctement. Une simple présence dans le SBOM ne suffit pas à établir la conformité juridique du projet.
+Les résultats font apparaître plusieurs familles de licences :
 
-Les composants avec une licence non déclarée nécessitent une vérification complémentaire auprès de leurs sources respectives.
+- **MIT et ISC :** licences permissives autorisant une utilisation et une redistribution sous réserve du respect de leurs conditions.
+- **Apache-2.0 :** licence permissive comprenant notamment des dispositions relatives aux brevets.
+- **BSD-2-Clause et BSD-3-Clause :** licences permissives avec des obligations de conservation des mentions et conditions applicables.
+- **GPL-2.0-only et GPL-2.0-or-later :** licences copyleft dont les obligations doivent être examinées selon les modalités de modification et de redistribution.
+- **LGPL-2.1-or-later et LGPL-3.0-or-later :** licences copyleft avec des dispositions spécifiques, notamment pour les bibliothèques.
+- **MPL-2.0 :** licence copyleft au niveau des fichiers concernés.
+- **Zlib :** licence permissive.
+- **CC-BY-4.0 :** licence nécessitant notamment une attribution appropriée.
 
-### 73.5. Conclusion de l'analyse
+La présence d'une licence dans le SBOM ne constitue pas, à elle seule, une preuve de conformité juridique.
 
-L'inventaire des licences permet de disposer d'une première vue des obligations potentielles associées aux dépendances.
+### 73.6. Limites et recommandations
 
-Une revue juridique et technique complémentaire reste nécessaire avant toute redistribution commerciale du logiciel.
+Cette analyse repose sur les métadonnées présentes dans les SBOM au moment de leur génération.
 
-**Bilan de l'activité 5 :** GitHub Actions, la génération des SBOM CycloneDX, l'inventaire des dépendances, les audits npm et l'analyse des métadonnées de licences constituent les éléments documentés de cette partie du projet DevSecOps.
+Elle ne constitue pas un audit juridique exhaustif et ne vérifie pas automatiquement toutes les obligations de redistribution.
 
+Les recommandations sont les suivantes :
+
+1. Vérifier les licences des quatre composants sans métadonnée exploitable.
+2. Examiner les composants déclarant des licences GPL et LGPL.
+3. Conserver les notices de licence et les mentions de copyright requises.
+4. Actualiser les SBOM après toute modification significative des dépendances.
+5. Intégrer progressivement les contrôles de licences dans le pipeline CI/CD.
+
+### 73.7. Conclusion
+
+L'analyse automatisée des deux SBOM CycloneDX 1.7 a permis d'identifier 108 composants pour l'API et 50 pour le frontend.
+
+Elle a recensé respectivement 112 et 54 occurrences de métadonnées de licence, ainsi que deux composants sans licence déclarée dans chaque SBOM.
+
+Ces résultats fournissent une première visibilité sur les licences des composants du projet et permettent d'identifier les points nécessitant une vérification complémentaire.
+
+**Bilan de l'activité 5 :** l'intégration de GitHub Actions, la génération des SBOM CycloneDX, l'inventaire des dépendances, les audits npm et l'analyse des métadonnées de licences constituent les éléments documentés de cette activité DevSecOps.
+
+### 73.8. Capture d'écran des résultats
+
+![Analyse des licences open source - API et frontend](images/etape-73-analyse-licences.png)
 ## 👤 Auteur
 
 **Ferid Saad**
