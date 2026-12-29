@@ -1,6 +1,6 @@
 # Suivi du plan DevSecOps Portfolio (étapes 1 à 311)
 
-État au 29/12/2026, d'après le contenu du dépôt.
+État au 30/12/2026, d'après le contenu du dépôt.
 **Fait** : présent dans le dépôt. **À valider** : code prêt, à exécuter sur ta machine et à capturer. **Théorie** : expliqué dans le README, non réalisé. **À faire** : rien dans le dépôt.
 
 ## Activités 1 à 3
@@ -47,7 +47,9 @@
 
 | Activité | Étapes | Sujet | État |
 |---|---|---|---|
-| 6 | 106 à 143 | Floci, Terraform, K3s | À faire |
+| 6 | 106 à 109, 117 à 122 | Floci, S3, premier projet Terraform | Fait |
+| 6 | 110 à 116, 124 à 135 | Autres services, Terraform avancé, Terraform + Ansible | Théorie |
+| 6 | 123, 136 à 143 | `terraform destroy`, déploiement sur K3s | À faire |
 | 7 | 144 à 189 | Kubernetes : Ansible, HTTPS, RBAC, réseau, Kyverno, Vault, Falco | À faire |
 | 8 | 190 à 242 | Helm, Kustomize, Argo CD, monitoring, traces, logs, ZAP, k6 | À faire |
 | 9 | 243 à 268 | Argo Rollouts, CloudNativePG, Velero, Keycloak, Istio, runners | À faire |

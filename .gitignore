@@ -41,3 +41,8 @@ Thumbs.db
 /Readme-before-*.md
 /Readme-preview-*.md
 /README-steps-*.md
+
+# Terraform : état et plugins locaux (l'état peut contenir des secrets)
+.terraform/
+*.tfstate
+*.tfstate.*

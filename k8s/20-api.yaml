@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: portfolio
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000 # utilisateur node
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      # Applique les migrations Prisma avant le démarrage de l'API
+      initContainers:
+        - name: migrate
+          image: ghcr.io/ferid-saad/devsecops-api-migrate:1883e97
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: portfolio-db, key: DATABASE_URL }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: "1", memory: 512Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+      containers:
+        - name: api
+          image: ghcr.io/ferid-saad/devsecops-api:1883e97
+          ports:
+            - containerPort: 4000
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: portfolio-db, key: DATABASE_URL }
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: portfolio
+spec:
+  selector:
+    app: api
+  ports:
+    - port: 4000

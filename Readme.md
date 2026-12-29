@@ -1833,6 +1833,159 @@ Ces résultats fournissent une première visibilité sur les licences des compos
 ### Licences 8 — Capture d'écran des résultats
 
 ![Analyse des licences open source - API et frontend](images/etape-73-analyse-licences.png)
+
+# Activité 6 — Floci, Terraform et Kubernetes
+
+Les étapes marquées « étude théorique » sont expliquées mais n'ont pas été réalisées.
+
+## Étapes 106 et 107 : Floci, un AWS local
+
+Floci est un émulateur AWS open source. Il tourne dans un conteneur sur la VM `admin-ansible` :
+
+```bash
+docker run -d --name floci -p 4566:4566 \
+  -e FLOCI_BASE_URL=http://192.168.50.88:4566 floci/floci
+docker ps --filter name=floci
+```
+
+`FLOCI_BASE_URL` indique l'adresse à renvoyer aux clients. Sans elle, Floci répond `localhost`, une
+adresse inutilisable depuis le poste Windows.
+
+![Floci démarré](images/etape-106-floci.png)
+
+L'AWS CLI utilise un profil dédié avec des identifiants fictifs (`test`) :
+
+```powershell
+aws configure set aws_access_key_id test --profile floci
+aws configure set aws_secret_access_key test --profile floci
+aws configure set region us-east-1 --profile floci
+aws --profile floci --endpoint-url http://192.168.50.88:4566 sts get-caller-identity
+```
+
+## Étapes 108 et 109 : bucket S3, envoi et récupération d'un fichier
+
+```powershell
+$ep = "http://192.168.50.88:4566"
+aws --profile floci --endpoint-url $ep s3 mb s3://demo-portfolio
+aws --profile floci --endpoint-url $ep s3 cp test-s3.txt s3://demo-portfolio/
+aws --profile floci --endpoint-url $ep s3 cp s3://demo-portfolio/test-s3.txt recu.txt
+```
+
+![Envoi et récupération dans S3](images/etape-109-s3.png)
+
+## Étapes 110 à 116 : autres services Floci — étude théorique (non réalisée)
+
+- **SQS (110)** : file d'attente. L'API dépose un message et un autre programme le lit plus tard ; l'API
+  n'attend pas la fin du traitement.
+- **DynamoDB (111)** : base NoSQL clé-valeur, sans serveur à gérer.
+- **Lambda (112)** : fonction exécutée à la demande, sans serveur permanent.
+- **Secrets Manager (113)** : stockage de secrets, lus par l'application au démarrage.
+- **API Express et Floci (114)** : après l'enregistrement d'un message de contact, l'API enverrait une
+  notification dans SQS avec le SDK AWS. Seule l'URL de l'endpoint change entre Floci et le vrai AWS.
+
+```text
+POST /api/contact -> API Express -> PostgreSQL (message)
+                                 -> SQS (notification)
+```
+
+- **Compose et CI (115, 116)** : Floci s'ajoute comme service dans Docker Compose ou comme *service
+  container* dans GitHub Actions, pour tester sans compte AWS.
+
+La file SQS et la table DynamoDB sont créées avec Terraform à l'étape 121.
+
+## Étape 117 : Floci, LocalStack et AWS
+
+| Critère | Floci | LocalStack | AWS |
+|---|---|---|---|
+| Licence | MIT | Compte et jeton obligatoires depuis mars 2026 | Service commercial |
+| Coût | Gratuit | Offre gratuite non commerciale, puis payante | À l'usage |
+| Services | Une partie d'AWS | Selon l'offre choisie | Tous |
+| Fidélité | Émulation, à confirmer sur AWS | Émulation, à confirmer sur AWS | Référence |
+| Usage en CI | Sans jeton | Avec un jeton | Avec des identifiants, facturé |
+
+Source pour LocalStack : https://blog.localstack.cloud/localstack-single-image-next-steps/
+
+## Étape 118 : installation de Terraform
+
+```powershell
+winget install --id Hashicorp.Terraform -e
+terraform version
+```
+
+![Version de Terraform](images/etape-118-terraform-version.png)
+
+## Étapes 119 et 120 : premier projet Terraform
+
+```text
+infra/terraform/
+├── providers.tf   # provider AWS dirigé vers Floci
+├── main.tf        # ressources S3, SQS et DynamoDB
+├── variables.tf   # adresse de Floci, région, projet, environnement
+└── outputs.tf     # noms et URL des ressources créées
+```
+
+Chaque service utilisé a son endpoint dans `providers.tf`. S'il en manque un, la requête part vers le
+vrai AWS.
+
+| Commande | Rôle |
+|---|---|
+| `terraform init` | Télécharge le provider AWS |
+| `terraform fmt` | Met les fichiers en forme |
+| `terraform validate` | Vérifie la cohérence de la configuration |
+| `terraform plan` | Montre les changements prévus, sans rien modifier |
+
+![Initialisation et validation](images/etape-120-plan.png)
+
+## Étapes 121 et 122 : création et vérification des ressources
+
+Extrait de `main.tf` :
+
+```hcl
+resource "aws_sqs_queue" "notifications" {
+  name                      = "${local.prefix}-notifications"
+  message_retention_seconds = 86400 # 1 jour
+}
+```
+
+`terraform apply` crée quatre ressources : un bucket S3, son versionnement, une file SQS et une table
+DynamoDB.
+
+![Résultat de terraform apply](images/etape-121-apply.png)
+
+L'AWS CLI confirme leur présence dans Floci. Le bucket `demo-portfolio` est celui de l'étape 108, créé
+sans Terraform.
+
+![Vérification avec AWS CLI](images/etape-122-verification.png)
+
+## Étapes 124 à 133 : Terraform avancé — étude théorique (non réalisée)
+
+- **Modules (124)** : dossier de ressources réutilisable, appelé avec des paramètres différents.
+- **Environnements (125)** : `dev`, `staging` et `prod` ont chacun leurs variables et leur state. La
+  variable `environment` du projet accepte déjà ces trois valeurs et change le nom des ressources.
+- **State (126)** : `terraform.tfstate` relie le code aux ressources réelles. Terraform le compare au
+  code pour calculer le plan. Il peut contenir des secrets : il est donc exclu de Git.
+- **Backend distant et verrouillage (127, 128)** : le state est placé dans un bucket S3 pour être
+  partagé. Un verrou empêche deux `apply` simultanés de le corrompre.
+- **Analyse du code (129, 130)** : Checkov ou Trivy détectent dans le pipeline une mauvaise
+  configuration, comme un bucket public, avant sa création.
+- **Terragrunt (132)** : évite de recopier la même configuration pour chaque environnement.
+
+| Critère (131, 133) | Terraform | OpenTofu | Pulumi |
+|---|---|---|---|
+| Langage | HCL | HCL | TypeScript, Python, Go… |
+| Licence | BUSL | Open source (MPL 2.0) | Open source (Apache 2.0) |
+| Point fort | Le plus répandu | Très proche de Terraform, gouvernance ouverte | Vrai langage de programmation |
+
+## Étapes 134 et 135 : Terraform + Ansible — étude théorique (non réalisée)
+
+```text
+Terraform (crée la machine) -> Ansible (la configure) -> Docker / K3s -> application
+```
+
+Terraform décrit **ce qui existe** (machines, réseaux, buckets) ; Ansible décrit **comment la machine est
+configurée** (paquets, services, fichiers). Le playbook de l'étape 43 couvre la partie Ansible. Tout
+supprimer puis tout reconstruire par script prouve que l'environnement est reproductible.
+
 ## 👤 Auteur
 
 **Ferid Saad**

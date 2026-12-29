@@ -16,3 +16,5 @@ ansible
 Jenkinsfile
 docker-compose*.yml
 npm-debug.log*
+infra
+k8s
