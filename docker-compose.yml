@@ -2,22 +2,37 @@ services:
   api:
     build:
       context: ./api
-    image: devsecops-api
+    image: devsecops-api:${IMAGE_TAG:-latest}
     ports:
       - "127.0.0.1:4000:4000"
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
     depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  # Étape 55 : applique les migrations Prisma puis s'arrête, avant l'API
+  migrate:
+    build:
+      context: ./api
+      target: migrate
+    image: devsecops-api-migrate:${IMAGE_TAG:-latest}
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    depends_on:
       postgres:
         condition: service_healthy
-    restart: unless-stopped
+    restart: "no"
     security_opt:
       - no-new-privileges:true
 
   frontend:
     build:
       context: .
-    image: devsecops-portfolio
+    image: devsecops-portfolio:${IMAGE_TAG:-latest}
     ports:
       - "3000:8080"
     environment:
