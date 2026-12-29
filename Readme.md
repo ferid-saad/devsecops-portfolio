@@ -1379,70 +1379,109 @@ Le nombre total est de 158 composants, sans déduplication entre les deux applic
 
 ## 72. Inventaire des dépendances et audit de sécurité
 
-### 72.1. Inventaire des dépendances
+### 72.1. Objectif
 
-L'inventaire des dépendances permet de connaître les bibliothèques utilisées par l'API et le frontend.
+L'inventaire des dépendances permet d'identifier les bibliothèques utilisées par le frontend et l'API, de connaître les versions déclarées dans les fichiers `package.json` et de vérifier les versions verrouillées dans les fichiers `package-lock.json`.
 
-Les principales dépendances directes de l'API sont :
+Deux rapports JSON ont été générés à partir des manifestes et des fichiers de verrouillage :
 
-| Dépendance | Version |
-|---|---|
-| cors | 2.8.6 |
-| express-rate-limit | 8.7.6 |
-| express | 5.3.0 |
-| helmet | 9.0.0 |
-| pg | 8.23.1 |
-| zod | 4.6.7 |
-Les principales dépendances du frontend sont :
+- `frontend-dependencies-clean.json` : inventaire des dépendances directes du frontend.
+- `api-dependencies-clean.json` : inventaire des dépendances directes de l'API.
 
-| Dépendance | Version |
-|---|---|
-| @types/canvas-confetti | 1.9.0 |
-| @types/node | 22.20.5 |
-| @types/react-dom | 19.3.0 |
-| @types/react | 19.3.0 |
-| canvas-confetti | 1.9.4 |
-| lucide-react | 0.468.0 |
-| next | 15.5.31 |
-| postcss | 8.5.35 |
-| react-dom | 19.3.1 |
-| react | 19.3.1 |
-| typescript | 5.9.3 |
-L'inventaire détaillé des arbres de dépendances a également été exporté au format JSON pendant l'analyse.
+Chaque entrée contient le nom du paquet, la version déclarée et la version verrouillée.
 
-### 72.2. Audit des dépendances
+### 72.2. Inventaire des dépendances du frontend
+
+**Dépendances directes :**
+
+| Dépendance | Version déclarée | Version verrouillée |
+|---|---|---|
+| canvas-confetti | ^1.9.3 | 1.9.4 |
+| lucide-react | ^0.468.0 | 0.468.0 |
+| next | ^15.1.0 | 15.5.31 |
+| react | ^19.0.0 | 19.3.1 |
+| react-dom | ^19.0.0 | 19.3.1 |
+
+**Dépendances de développement :**
+
+| Dépendance | Version déclarée | Version verrouillée |
+|---|---|---|
+| @types/canvas-confetti | ^1.9.0 | 1.9.0 |
+| @types/node | ^22.10.1 | 22.20.5 |
+| @types/react | ^19.0.1 | 19.3.0 |
+| @types/react-dom | ^19.0.1 | 19.3.0 |
+| postcss | ^8.5.18 | 8.5.35 |
+| typescript | ^5.7.2 | 5.9.3 |
+
+### 72.3. Inventaire des dépendances de l'API
+
+| Dépendance | Version déclarée | Version verrouillée |
+|---|---|---|
+| cors | ^2.8.6 | 2.8.6 |
+| express | ^5.3.0 | 5.3.0 |
+| express-rate-limit | ^8.7.6 | 8.7.6 |
+| helmet | ^9.0.0 | 9.0.0 |
+| pg | ^8.23.1 | 8.23.1 |
+| zod | ^4.6.7 | 4.6.7 |
+
+### 72.4. Génération et validation des rapports JSON
+
+Les rapports ont été générés automatiquement avec Node.js à partir de `package.json` et `package-lock.json`.
+
+Résultat de la génération :
+
+| Composant | Dépendances | Dépendances de développement | Versions manquantes |
+|---|---:|---:|---:|
+| Frontend | 5 | 6 | 0 |
+| API | 6 | 0 | 0 |
+
+Les deux fichiers JSON ont été validés avec `JSON.parse()`.
+
+Une vérification complémentaire a confirmé l'absence de chemins locaux Windows dans les rapports.
+
+**Fichiers générés :**
+
+- `frontend-dependencies-clean.json`
+- `api-dependencies-clean.json`
+
+Ces rapports présentent les dépendances directes. Les fichiers `package-lock.json` conservent les informations détaillées nécessaires à la résolution de l'arbre complet des dépendances.
+
+### 72.5. Audit de sécurité des dépendances
 
 Les commandes suivantes ont été utilisées :
 
 ```powershell
-
 npm audit --prefix api
-
 npm audit
-
 ```
 
 Les deux audits ont retourné :
 
 ```text
-
 found 0 vulnerabilities
-
 ```
 
 Les rapports Trivy précédemment générés indiquaient également zéro vulnérabilité pour l'API et le frontend.
 
-Il faut distinguer l'audit npm, l'analyse Trivy et l'inventaire des dépendances : ces contrôles sont complémentaires.
+Il faut distinguer les contrôles réalisés :
 
-### 72.3. Capture de l'inventaire
+- **Inventaire des dépendances :** identification des bibliothèques et de leurs versions.
+- **npm audit :** recherche de vulnérabilités connues dans les dépendances npm.
+- **Trivy :** analyse de sécurité complémentaire des composants et artefacts concernés.
+
+Ces outils apportent des contrôles complémentaires dans la chaîne DevSecOps.
+
+### 72.6. Capture de l'inventaire
 
 ![Inventaire des dépendances](images/etape-72-inventaire-des-dependances.png)
 
 *Figure 72.1 — Inventaire des dépendances du projet.*
 
-**Conclusion :** les dépendances ont été inventoriées et les audits npm réalisés n'ont signalé aucune vulnérabilité.
+### 72.7. Conclusion
 
----
+L'inventaire des dépendances directes du frontend et de l'API a été généré et validé. Les versions déclarées ont été comparées aux versions verrouillées.
+
+Les audits npm réalisés n'ont signalé aucune vulnérabilité. Les résultats Trivy précédemment obtenus complètent cette vérification.
 
 ## 73. Analyse des licences open source
 
