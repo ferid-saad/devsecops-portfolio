@@ -2,139 +2,174 @@ name: DevSecOps CI
 
 on:
   push:
-    branches:
-      - 'activite-*'
-      - activite-4
-      - main
-      - develop
+    branches: ['activite-*', main, develop]
   pull_request:
-    branches:
-      - 'activite-*'
-      - activite-4
-      - main
-      - develop
+    branches: ['activite-*', main, develop]
 
+# Étape 76 : lecture seule par défaut, droits ajoutés job par job
 permissions:
   contents: read
 
+env:
+  REGISTRY: ghcr.io/${{ github.repository_owner }}
+  TRIVY_IMAGE: aquasec/trivy:0.77.0
+
 jobs:
-  test-build-and-security:
+  # Étape 70
+  tests:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      # Étape 77 : actions épinglées par SHA de commit
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            api/package-lock.json
 
       - name: Install API dependencies
         run: npm ci --prefix api
-
       - name: Run API tests
         run: npm --prefix api test
-
       - name: Install frontend dependencies
         run: npm ci
-
       - name: Run frontend tests
         run: npm test
 
-      - name: Build frontend
-        run: npm run build
-
-      - name: Build API Docker image
-        run: docker build -t devsecops-api:ci ./api
-
-      - name: Build frontend Docker image
-        run: docker build -t devsecops-portfolio:ci .
-
-      - name: Prepare Trivy reports and cache
-        run: mkdir -p reports .trivy-cache
-      - name: Generate API SBOM with Trivy
-        run: |
-          docker run --rm \
-            -v /var/run/docker.sock:/var/run/docker.sock \
-            -v "${{ github.workspace }}/reports:/reports" \
-            -v "${{ github.workspace }}/.trivy-cache:/root/.cache/" \
-            aquasec/trivy:0.77.0 image \
-            --format cyclonedx \
-            --output /reports/api-sbom.cdx.json \
-            devsecops-api:ci
-
-      - name: Generate frontend SBOM with Trivy
-        run: |
-          docker run --rm \
-            -v /var/run/docker.sock:/var/run/docker.sock \
-            -v "${{ github.workspace }}/reports:/reports" \
-            -v "${{ github.workspace }}/.trivy-cache:/root/.cache/" \
-            aquasec/trivy:0.77.0 image \
-            --format cyclonedx \
-            --output /reports/frontend-sbom.cdx.json \
-            devsecops-portfolio:ci
-
-      - name: Scan API image with Trivy
-        run: |
-          docker run --rm \
-            -v /var/run/docker.sock:/var/run/docker.sock \
-            -v "${{ github.workspace }}/reports:/reports" \
-            -v "${{ github.workspace }}/.trivy-cache:/root/.cache/" \
-            aquasec/trivy:0.77.0 image \
-            --scanners vuln \
-            --format json \
-            --output /reports/api-trivy-ci.json \
-            devsecops-api:ci
-
-      - name: Block API image on HIGH or CRITICAL vulnerabilities
-        run: |
-          docker run --rm \
-            -v /var/run/docker.sock:/var/run/docker.sock \
-            -v "${{ github.workspace }}/.trivy-cache:/root/.cache/" \
-            aquasec/trivy:0.77.0 image \
-            --scanners vuln \
-            --exit-code 1 \
-            --severity HIGH,CRITICAL \
-            devsecops-api:ci
-
-      - name: Scan frontend image with Trivy
-        run: |
-          docker run --rm \
-            -v /var/run/docker.sock:/var/run/docker.sock \
-            -v "${{ github.workspace }}/reports:/reports" \
-            -v "${{ github.workspace }}/.trivy-cache:/root/.cache/" \
-            aquasec/trivy:0.77.0 image \
-            --scanners vuln \
-            --format json \
-            --output /reports/frontend-trivy-ci.json \
-            devsecops-portfolio:ci
-
-      - name: Block frontend image on HIGH or CRITICAL vulnerabilities
-        run: |
-          docker run --rm \
-            -v /var/run/docker.sock:/var/run/docker.sock \
-            -v "${{ github.workspace }}/.trivy-cache:/root/.cache/" \
-            aquasec/trivy:0.77.0 image \
-            --scanners vuln \
-            --exit-code 1 \
-            --severity HIGH,CRITICAL \
-            devsecops-portfolio:ci
-
-      - name: Upload Trivy reports
-        if: always()
-        uses: actions/upload-artifact@v4
+  # Étape 71 : un job par contrôle, pour les rendre obligatoires avant un merge (étape 81)
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          name: trivy-security-reports
-          path: reports/*-trivy-ci.json
+          fetch-depth: 0
+      - name: Gitleaks
+        run: |
+          docker run --rm \
+            -e GIT_CONFIG_COUNT=1 \
+            -e GIT_CONFIG_KEY_0=safe.directory \
+            -e GIT_CONFIG_VALUE_0='*' \
+            -v "$PWD:/repo:ro" \
+            zricethezav/gitleaks:v8.30.1 git /repo --redact --verbose --exit-code 1
+
+  sast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Semgrep
+        run: |
+          docker run --rm \
+            -e GIT_CONFIG_COUNT=1 \
+            -e GIT_CONFIG_KEY_0=safe.directory \
+            -e GIT_CONFIG_VALUE_0='*' \
+            -v "$PWD:/src:ro" -w /src \
+            semgrep/semgrep:1.190.0 semgrep scan \
+            --config p/javascript --config p/typescript --config p/owasp-top-ten \
+            --metrics=off --severity ERROR --error \
+            app components lib api
+
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - name: npm audit
+        run: |
+          npm audit --audit-level=critical
+          npm audit --prefix api --audit-level=critical
+
+  # Étapes 60, 72, 73 et 97
+  images:
+    needs: [tests, secrets, sast, dependencies]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # publier sur GHCR
+      id-token: write # signer sans clé avec Cosign
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Compute image tag
+        run: echo "IMAGE_TAG=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
+
+      - name: Build images
+        run: |
+          docker build -t "devsecops-api:$IMAGE_TAG" ./api
+          docker build -t "devsecops-api-migrate:$IMAGE_TAG" --target migrate ./api
+          docker build -t "devsecops-portfolio:$IMAGE_TAG" .
+
+      - name: Integration test (frontend -> API -> PostgreSQL)
+        run: |
+          export POSTGRES_DB=portfolio_ci POSTGRES_USER=ci
+          export POSTGRES_PASSWORD="$(openssl rand -hex 16)"
+          compose() { docker compose -p portfolio-ci -f docker-compose.yml -f docker-compose.test.yml "$@"; }
+          trap 'compose ps -a; compose logs --tail 30 api migrate; compose down -v' EXIT
+
+          compose up -d
+          for essai in $(seq 1 30); do
+            curl -fsS -o /dev/null http://127.0.0.1:3100/projects && break
+            sleep 2
+          done
+
+          docker run --rm --network portfolio-ci_default \
+            -v "$PWD/api/test-integration:/app/test-integration:ro" \
+            -e FRONTEND_URL=http://frontend:8080 \
+            -e DATABASE_URL="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@postgres:5432/$POSTGRES_DB" \
+            "devsecops-api-migrate:$IMAGE_TAG" \
+            node --test test-integration/chain.test.js
+
+      - name: SBOM and Trivy scan
+        run: |
+          mkdir -p reports/ci
+          trivy() {
+            docker run --rm \
+              -v /var/run/docker.sock:/var/run/docker.sock \
+              -v "$PWD/reports/ci:/reports" \
+              -v trivy-cache:/root/.cache/ \
+              "$TRIVY_IMAGE" image --no-progress "$@"
+          }
+          for image in devsecops-api devsecops-portfolio; do
+            trivy --format cyclonedx --output "/reports/$image.cdx.json" "$image:$IMAGE_TAG"
+            trivy --scanners vuln --format json --output "/reports/$image-trivy.json" "$image:$IMAGE_TAG"
+            trivy --scanners vuln --severity HIGH,CRITICAL --exit-code 1 "$image:$IMAGE_TAG"
+          done
+
+      - name: Upload SBOM and Trivy reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: security-reports
+          path: reports/ci/
           if-no-files-found: warn
           retention-days: 30
 
-      - name: Upload SBOM reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: devsecops-sbom-reports
-          path: reports/*-sbom.cdx.json
-          if-no-files-found: warn
-          retention-days: 30
+      # Publication et signature : sur push uniquement, jamais depuis une Pull Request
+      - name: Install Cosign
+        if: github.event_name == 'push'
+        uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
+
+      - name: Push, sign and verify images
+        if: github.event_name == 'push'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IDENTITY: ${{ github.server_url }}/${{ github.workflow_ref }}
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+          for image in devsecops-api devsecops-api-migrate devsecops-portfolio; do
+            target="$REGISTRY/$image"
+            docker tag "$image:$IMAGE_TAG" "$target:$IMAGE_TAG"
+            docker push "$target:$IMAGE_TAG"
+
+            # Étapes 99 et 100 : on signe le digest, puis on vérifie la signature
+            digest="$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$target:$IMAGE_TAG" | grep "^$target@" | head -1)"
+            cosign sign --yes "$digest"
+            cosign verify \
+              --certificate-identity "$IDENTITY" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+              "$digest" > /dev/null
+            echo "- \`$digest\` (tag \`$IMAGE_TAG\`) : signée et vérifiée" >> "$GITHUB_STEP_SUMMARY"
+          done
