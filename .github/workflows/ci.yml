@@ -13,6 +13,9 @@ permissions:
 env:
   REGISTRY: ghcr.io/${{ github.repository_owner }}
   TRIVY_IMAGE: aquasec/trivy:0.77.0
+  # Un seul manifeste par image : GHCR refuse l'envoi simultané de plusieurs
+  # manifestes quand le paquet n'existe pas encore
+  BUILDX_NO_DEFAULT_ATTESTATIONS: 1
 
 jobs:
   # Étape 70
@@ -97,9 +100,11 @@ jobs:
 
       - name: Build images
         run: |
-          docker build -t "devsecops-api:$IMAGE_TAG" ./api
-          docker build -t "devsecops-api-migrate:$IMAGE_TAG" --target migrate ./api
-          docker build -t "devsecops-portfolio:$IMAGE_TAG" .
+          # Ce label relie les images à ce dépôt dans GHCR
+          source="org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          docker build --label "$source" -t "devsecops-api:$IMAGE_TAG" ./api
+          docker build --label "$source" -t "devsecops-api-migrate:$IMAGE_TAG" --target migrate ./api
+          docker build --label "$source" -t "devsecops-portfolio:$IMAGE_TAG" .
 
       - name: Integration test (frontend -> API -> PostgreSQL)
         run: |
@@ -162,7 +167,11 @@ jobs:
           for image in devsecops-api devsecops-api-migrate devsecops-portfolio; do
             target="$REGISTRY/$image"
             docker tag "$image:$IMAGE_TAG" "$target:$IMAGE_TAG"
-            docker push "$target:$IMAGE_TAG"
+            for essai in 1 2 3; do
+              docker push "$target:$IMAGE_TAG" && break
+              if [ "$essai" = 3 ]; then exit 1; fi
+              sleep 10
+            done
 
             # Étapes 99 et 100 : on signe le digest, puis on vérifie la signature
             digest="$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$target:$IMAGE_TAG" | grep "^$target@" | head -1)"
