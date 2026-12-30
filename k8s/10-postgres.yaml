@@ -42,6 +42,8 @@ spec:
           env:
             - name: PGDATA
               value: /var/lib/postgresql/data/pgdata
+            - name: PGCTLTIMEOUT # laisse le temps à l'initialisation sur une VM lente
+              value: "600"
             - name: POSTGRES_DB
               valueFrom:
                 secretKeyRef: { name: portfolio-db, key: POSTGRES_DB }
@@ -53,12 +55,13 @@ spec:
                 secretKeyRef: { name: portfolio-db, key: POSTGRES_PASSWORD }
           readinessProbe:
             exec:
-              command: [sh, -c, 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"']
+              # -h 127.0.0.1 : ignore le serveur temporaire utilisé pendant l'initialisation
+              command: [sh, -c, 'pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"']
             periodSeconds: 10
-            timeoutSeconds: 5
+            timeoutSeconds: 10
           resources:
             requests: { cpu: 50m, memory: 64Mi }
-            limits: { cpu: 500m, memory: 256Mi }
+            limits: { cpu: "1", memory: 512Mi }
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
