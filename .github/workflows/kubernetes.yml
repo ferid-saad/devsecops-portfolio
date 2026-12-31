@@ -1,0 +1,50 @@
+name: Kubernetes K3s
+
+# Crée un cluster K3s temporaire et lance scripts/k8s/<branche>.sh
+on:
+  push:
+    branches: ['activite-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  K3S_VERSION: v1.36.8+k3s1
+  KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  SCRIPT: scripts/k8s/${{ github.ref_name }}.sh
+
+jobs:
+  k3s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Check demo script
+        id: demo
+        run: |
+          if [ -f "$SCRIPT" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Pas de démonstration Kubernetes pour cette branche"
+          fi
+
+      - name: Install K3s
+        if: steps.demo.outputs.present == 'true'
+        run: |
+          curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="$K3S_VERSION" sh -s - --write-kubeconfig-mode 644
+          for essai in $(seq 1 60); do
+            kubectl get nodes 2>/dev/null | grep -q ' Ready' && break
+            sleep 2
+          done
+          kubectl wait --for=condition=Ready node --all --timeout=2m
+          for essai in $(seq 1 60); do
+            kubectl get deploy traefik -n kube-system >/dev/null 2>&1 && break
+            sleep 5
+          done
+          kubectl wait --for=condition=Available deploy --all -n kube-system --timeout=5m
+
+      - name: Run demo
+        if: steps.demo.outputs.present == 'true'
+        run: bash "$SCRIPT"
