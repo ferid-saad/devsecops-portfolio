@@ -1,0 +1,2086 @@
+{
+  "SchemaVersion": 2,
+  "Trivy": {
+    "Version": "0.77.0"
+  },
+  "ReportID": "01a2b3d2-dd20-7da6-b811-a1bc3a191de2",
+  "CreatedAt": "2026-12-26T20:27:50.5608947+01:00",
+  "ArtifactID": "sha256:c45e0d16ca12661f8dd556767ae71b3ce5dc520d3856e9e24d29b50e2b82ad03",
+  "ArtifactName": "devsecops-portfolio:latest",
+  "ArtifactType": "container_image",
+  "Metadata": {
+    "Size": 261179904,
+    "OS": {
+      "Family": "alpine",
+      "Name": "3.25.1"
+    },
+    "ImageID": "sha256:2f3e11e05deeeacd2454522eb1cb96f06356e818fe2b7ff2a9e0e46cfd27d53f",
+    "DiffIDs": [
+      "sha256:192ef72f2d77ba1ab2ecf129e48326122398b53a3b67f8b5301e97c807a02eb3",
+      "sha256:981c693a9dd5bc18637669172fbfdd10893094bb3caf3ef4bf587a1955ffb2b8",
+      "sha256:5ab4a75cdcb14bd083bbf4514ce07c639cfd3a4496996ec0b3f3271b4e6c0cbb",
+      "sha256:ab1d4b61e1f9edbba2b38f820b473b61a254d83a3ca27f395fb31e2ec21470ae",
+      "sha256:1975d4997775b895d2bb51339c8e4523ed05e53a57d9e6943ed9ce49fae5baf3",
+      "sha256:5ce30dbfa0915c60d2704d54945a9716c177890af861f43d35d1db4aaf0a800a",
+      "sha256:5d9065953674c8a72e1d1ed68fec8d47d2ff7bdf60fd7089d45eaecfdf93a613",
+      "sha256:00274b7b291e8d9831597531f000ad7f43b0e74c74bcbbf925f788949a376eb7",
+      "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9",
+      "sha256:cee065311d9b6301aa8a66d50c594b4fa56b18738ec5c39dfdcd6ae0d32a1d6a"
+    ],
+    "RepoTags": [
+      "devsecops-portfolio:latest"
+    ],
+    "RepoDigests": [
+      "devsecops-portfolio@sha256:2f3e11e05deeeacd2454522eb1cb96f06356e818fe2b7ff2a9e0e46cfd27d53f"
+    ],
+    "Reference": "devsecops-portfolio:latest",
+    "ImageConfig": {
+      "architecture": "amd64",
+      "created": "2026-12-26T01:04:38.467997293Z",
+      "history": [
+        {
+          "created": "2026-12-16T01:13:48Z",
+          "created_by": "ADD alpine-minirootfs-3.25.1-x86_64.tar.gz / # buildkit",
+          "comment": "buildkit.dockerfile.v0"
+        },
+        {
+          "created": "2026-12-16T01:13:48Z",
+          "created_by": "CMD [\"/bin/sh\"]",
+          "comment": "buildkit.dockerfile.v0",
+          "empty_layer": true
+        },
+        {
+          "created": "2026-12-16T02:46:27Z",
+          "created_by": "ENV NODE_VERSION=24.24.0",
+          "comment": "buildkit.dockerfile.v0",
+          "empty_layer": true
+        },
+        {
+          "created": "2026-12-16T02:46:27Z",
+          "created_by": "RUN /bin/sh -c addgroup -g 1000 node     \u0026\u0026 adduser -u 1000 -G node -s /bin/sh -D node     \u0026\u0026 apk add --no-cache         libatomic         libstdc++     \u0026\u0026 apk add --no-cache --virtual .build-deps         gnupg         curl     \u0026\u0026 ARCH= OPENSSL_ARCH='linux*' \u0026\u0026 alpineArch=\"$(apk --print-arch)\"       \u0026\u0026 case \"${alpineArch##*-}\" in         x86_64) ARCH='x64' OPENSSL_ARCH=linux-x86_64;;         aarch64) OPENSSL_ARCH=linux-aarch64;;         s390x) OPENSSL_ARCH=linux-s390x;;         *) echo \"unsupported architecture\"; exit 1 ;;       esac     \u0026\u0026 export GNUPGHOME=\"$(mktemp -d)\"     \u0026\u0026 set -ex     \u0026\u0026 for key in       5BE8A3F6C8A5C01D106C0AD820B1A390B168D356       DD792F5973C6DE52C432CBDAC77ABFA00DDBF2B7       CC68F5A3106FF448322E48ED27F5E38D5B0A215F       890C08DB8579162FEE0DF9DB8BEAB4DFCF555EF4       C82FA3AE1CBEDC6BE46B9360C43CEC45C17AB93C       108F52B48DB57BB0CC439B2997B01419BD92F80A       655F3B5C1FB3FA8D1A0CA6BDE4A7D232B936D2FD       A363A499291CBBC940DD62E41F10027AF002F8B0     ; do         { gpg --batch --keyserver hkps://keys.openpgp.org --recv-keys \"$key\" \u0026\u0026 gpg --batch --fingerprint \"$key\"; } ||         { gpg --batch --keyserver keyserver.ubuntu.com --recv-keys \"$key\" \u0026\u0026 gpg --batch --fingerprint \"$key\"; } ;     done   \u0026\u0026 if [ \"$ARCH\" = \"x64\" ]; then     curl -fsSLO --compressed \"https://nodejs.org/dist/v$NODE_VERSION/node-v$NODE_VERSION-linux-$ARCH-musl.tar.xz\"     \u0026\u0026 curl -fsSLO --compressed \"https://nodejs.org/dist/v$NODE_VERSION/SHASUMS256.txt.asc\"     \u0026\u0026 gpg --batch --decrypt --output SHASUMS256.txt SHASUMS256.txt.asc     \u0026\u0026 gpgconf --kill all     \u0026\u0026 rm -rf \"$GNUPGHOME\"     \u0026\u0026 grep \" node-v$NODE_VERSION-linux-$ARCH-musl.tar.xz\\$\" SHASUMS256.txt | sha256sum -c -     \u0026\u0026 tar -xJf \"node-v$NODE_VERSION-linux-$ARCH-musl.tar.xz\" -C /usr/local --strip-components=1 --no-same-owner     \u0026\u0026 rm \"node-v$NODE_VERSION-linux-$ARCH-musl.tar.xz\" SHASUMS256.txt.asc SHASUMS256.txt     \u0026\u0026 ln -s /usr/local/bin/node /usr/local/bin/nodejs;   else     echo \"Building from source\"     \u0026\u0026 apk add --no-cache --virtual .build-deps-full         binutils-gold         g++         gcc         libgcc         linux-headers         make         python3         py-setuptools     \u0026\u0026 curl -fsSLO --compressed \"https://nodejs.org/dist/v$NODE_VERSION/node-v$NODE_VERSION.tar.xz\"     \u0026\u0026 curl -fsSLO --compressed \"https://nodejs.org/dist/v$NODE_VERSION/SHASUMS256.txt.asc\"     \u0026\u0026 gpg --batch --decrypt --output SHASUMS256.txt SHASUMS256.txt.asc     \u0026\u0026 gpgconf --kill all     \u0026\u0026 rm -rf \"$GNUPGHOME\"     \u0026\u0026 grep \" node-v$NODE_VERSION.tar.xz\\$\" SHASUMS256.txt | sha256sum -c -     \u0026\u0026 tar -xf \"node-v$NODE_VERSION.tar.xz\"     \u0026\u0026 cd \"node-v$NODE_VERSION\"     \u0026\u0026 ./configure     \u0026\u0026 make -j$(getconf _NPROCESSORS_ONLN) V=     \u0026\u0026 make install     \u0026\u0026 apk del .build-deps-full     \u0026\u0026 cd ..     \u0026\u0026 rm -Rf \"node-v$NODE_VERSION\"     \u0026\u0026 rm \"node-v$NODE_VERSION.tar.xz\" SHASUMS256.txt.asc SHASUMS256.txt;   fi   \u0026\u0026 find /usr/local/include/node/openssl/archs -mindepth 1 -maxdepth 1 ! -name \"$OPENSSL_ARCH\" -exec rm -rf {} \\;   \u0026\u0026 apk del .build-deps   \u0026\u0026 node --version   \u0026\u0026 npm --version   \u0026\u0026 rm -rf /tmp/* # buildkit",
+          "comment": "buildkit.dockerfile.v0"
+        },
+        {
+          "created": "2026-12-16T02:46:27Z",
+          "created_by": "ENV YARN_VERSION=1.22.22",
+          "comment": "buildkit.dockerfile.v0",
+          "empty_layer": true
+        },
+        {
+          "created": "2026-12-16T02:46:33Z",
+          "created_by": "RUN /bin/sh -c apk add --no-cache --virtual .build-deps-yarn curl gnupg tar   \u0026\u0026 export GNUPGHOME=\"$(mktemp -d)\"   \u0026\u0026 for key in     6A010C5166006599AA17F08146C2130DFD2497F5   ; do     { gpg --batch --keyserver hkps://keys.openpgp.org --recv-keys \"$key\" \u0026\u0026 gpg --batch --fingerprint \"$key\"; } ||     { gpg --batch --keyserver keyserver.ubuntu.com --recv-keys \"$key\" \u0026\u0026 gpg --batch --fingerprint \"$key\"; } ;   done   \u0026\u0026 curl -fsSLO --compressed \"https://yarnpkg.com/downloads/$YARN_VERSION/yarn-v$YARN_VERSION.tar.gz\"   \u0026\u0026 curl -fsSLO --compressed \"https://yarnpkg.com/downloads/$YARN_VERSION/yarn-v$YARN_VERSION.tar.gz.asc\"   \u0026\u0026 gpg --batch --verify yarn-v$YARN_VERSION.tar.gz.asc yarn-v$YARN_VERSION.tar.gz   \u0026\u0026 gpgconf --kill all   \u0026\u0026 rm -rf \"$GNUPGHOME\"   \u0026\u0026 mkdir -p /opt   \u0026\u0026 tar -xzf yarn-v$YARN_VERSION.tar.gz -C /opt/   \u0026\u0026 ln -s /opt/yarn-v$YARN_VERSION/bin/yarn /usr/local/bin/yarn   \u0026\u0026 ln -s /opt/yarn-v$YARN_VERSION/bin/yarnpkg /usr/local/bin/yarnpkg   \u0026\u0026 rm yarn-v$YARN_VERSION.tar.gz.asc yarn-v$YARN_VERSION.tar.gz   \u0026\u0026 apk del .build-deps-yarn   \u0026\u0026 yarn --version   \u0026\u0026 rm -rf /tmp/* # buildkit",
+          "comment": "buildkit.dockerfile.v0"
+        },
+        {
+          "created": "2026-12-16T02:46:33Z",
+          "created_by": "COPY docker-entrypoint.sh /usr/local/bin/ # buildkit",
+          "comment": "buildkit.dockerfile.v0"
+        },
+        {
+          "created": "2026-12-16T02:46:33Z",
+          "created_by": "ENTRYPOINT [\"docker-entrypoint.sh\"]",
+          "comment": "buildkit.dockerfile.v0",
+          "empty_layer": true
+        },
+        {
+          "created": "2026-12-16T02:46:33Z",
+          "created_by": "CMD [\"node\"]",
+          "comment": "buildkit.dockerfile.v0",
+          "empty_layer": true
+        },
+        {
+          "created": "2026-12-16T11:11:00Z",
+          "created_by": "WORKDIR /app",
+          "comment": "buildkit.dockerfile.v0"
+        },
+        {
+          "created": "2026-12-26T00:59:05Z",
+          "created_by": "RUN /bin/sh -c apk upgrade --no-cache \u0026\u0026     rm -rf /usr/local/lib/node_modules/npm \u0026\u0026     rm -f /usr/local/bin/npm /usr/local/bin/npx # buildkit",
+          "comment": "buildkit.dockerfile.v0"
+        },
+        {
+          "created": "2026-12-26T00:59:06Z",
+          "created_by": "ENV NODE_ENV=production",
+          "comment": "buildkit.dockerfile.v0",
+          "empty_layer": true
+        },
+        {
+          "created": "2026-12-26T00:59:06Z",
+          "created_by": "ENV NEXT_TELEMETRY_DISABLED=1",
+          "comment": "buildkit.dockerfile.v0",
+          "empty_layer": true
+        },
+        {
+          "created": "2026-12-26T00:59:06Z",
+          "created_by": "ENV PORT=8080",
+          "comment": "buildkit.dockerfile.v0",
+          "empty_layer": true
+        },
+        {
+          "created": "2026-12-26T00:59:06Z",
+          "created_by": "ENV HOSTNAME=0.0.0.0",
+          "comment": "buildkit.dockerfile.v0",
+          "empty_layer": true
+        },
+        {
+          "created": "2026-12-26T00:59:06Z",
+          "created_by": "RUN /bin/sh -c addgroup --system --gid 1001 nodejs \u0026\u0026     adduser --system --uid 1001 nextjs # buildkit",
+          "comment": "buildkit.dockerfile.v0"
+        },
+        {
+          "created": "2026-12-26T01:04:36Z",
+          "created_by": "COPY /app/public ./public # buildkit",
+          "comment": "buildkit.dockerfile.v0"
+        },
+        {
+          "created": "2026-12-26T01:04:38Z",
+          "created_by": "COPY --chown=nextjs:nodejs /app/.next/standalone ./ # buildkit",
+          "comment": "buildkit.dockerfile.v0"
+        },
+        {
+          "created": "2026-12-26T01:04:38Z",
+          "created_by": "COPY --chown=nextjs:nodejs /app/.next/static ./.next/static # buildkit",
+          "comment": "buildkit.dockerfile.v0"
+        },
+        {
+          "created": "2026-12-26T01:04:38Z",
+          "created_by": "USER nextjs",
+          "comment": "buildkit.dockerfile.v0",
+          "empty_layer": true
+        },
+        {
+          "created": "2026-12-26T01:04:38Z",
+          "created_by": "EXPOSE [8080/tcp]",
+          "comment": "buildkit.dockerfile.v0",
+          "empty_layer": true
+        },
+        {
+          "created": "2026-12-26T01:04:38Z",
+          "created_by": "HEALTHCHECK {Test:[CMD-SHELL wget -qO- http://127.0.0.1:8080/projects \u003e /dev/null || exit 1] Interval:30s Timeout:5s StartPeriod:10s StartInterval:0s Retries:3}",
+          "comment": "buildkit.dockerfile.v0",
+          "empty_layer": true
+        },
+        {
+          "created": "2026-12-26T01:04:38Z",
+          "created_by": "CMD [\"node\" \"server.js\"]",
+          "comment": "buildkit.dockerfile.v0",
+          "empty_layer": true
+        }
+      ],
+      "os": "linux",
+      "rootfs": {
+        "type": "layers",
+        "diff_ids": [
+          "sha256:192ef72f2d77ba1ab2ecf129e48326122398b53a3b67f8b5301e97c807a02eb3",
+          "sha256:981c693a9dd5bc18637669172fbfdd10893094bb3caf3ef4bf587a1955ffb2b8",
+          "sha256:5ab4a75cdcb14bd083bbf4514ce07c639cfd3a4496996ec0b3f3271b4e6c0cbb",
+          "sha256:ab1d4b61e1f9edbba2b38f820b473b61a254d83a3ca27f395fb31e2ec21470ae",
+          "sha256:1975d4997775b895d2bb51339c8e4523ed05e53a57d9e6943ed9ce49fae5baf3",
+          "sha256:5ce30dbfa0915c60d2704d54945a9716c177890af861f43d35d1db4aaf0a800a",
+          "sha256:5d9065953674c8a72e1d1ed68fec8d47d2ff7bdf60fd7089d45eaecfdf93a613",
+          "sha256:00274b7b291e8d9831597531f000ad7f43b0e74c74bcbbf925f788949a376eb7",
+          "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9",
+          "sha256:cee065311d9b6301aa8a66d50c594b4fa56b18738ec5c39dfdcd6ae0d32a1d6a"
+        ]
+      },
+      "config": {
+        "Cmd": [
+          "node",
+          "server.js"
+        ],
+        "Healthcheck": {
+          "Test": [
+            "CMD-SHELL",
+            "wget -qO- http://127.0.0.1:8080/projects \u003e /dev/null || exit 1"
+          ],
+          "Interval": 30000000000,
+          "Timeout": 5000000000,
+          "StartPeriod": 10000000000,
+          "Retries": 3
+        },
+        "Entrypoint": [
+          "docker-entrypoint.sh"
+        ],
+        "Env": [
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "NODE_VERSION=24.24.0",
+          "YARN_VERSION=1.22.22",
+          "NODE_ENV=production",
+          "NEXT_TELEMETRY_DISABLED=1",
+          "PORT=8080",
+          "HOSTNAME=0.0.0.0"
+        ],
+        "Labels": {
+          "com.docker.compose.project": "devsecops-portfolio",
+          "com.docker.compose.service": "frontend",
+          "com.docker.compose.version": "5.6.1"
+        },
+        "User": "nextjs",
+        "WorkingDir": "/app",
+        "ExposedPorts": {
+          "8080/tcp": {}
+        },
+        "ArgsEscaped": true
+      }
+    },
+    "Layers": [
+      {
+        "Size": 8749568,
+        "Digest": "sha256:da0a1c98e295b19bf90c5840431e659b00b7b814a34fb0f154b38040131cf2a1",
+        "DiffID": "sha256:192ef72f2d77ba1ab2ecf129e48326122398b53a3b67f8b5301e97c807a02eb3"
+      },
+      {
+        "Size": 160550912,
+        "Digest": "sha256:bb13f0333d2bfd72be96f30fd646a54050c49a5dd5dfbf7bc34c1dd99df56b64",
+        "DiffID": "sha256:981c693a9dd5bc18637669172fbfdd10893094bb3caf3ef4bf587a1955ffb2b8"
+      },
+      {
+        "Size": 5391360,
+        "Digest": "sha256:b2c0fd336fa55771e605f285876d0d87bfe532815a216c1ffd967d2d3f0d10c6",
+        "DiffID": "sha256:5ab4a75cdcb14bd083bbf4514ce07c639cfd3a4496996ec0b3f3271b4e6c0cbb"
+      },
+      {
+        "Size": 3584,
+        "Digest": "sha256:83945018ef1d3aa4549cb1365427798691677d6ba0daa9f8b92a7d7860987dbd",
+        "DiffID": "sha256:ab1d4b61e1f9edbba2b38f820b473b61a254d83a3ca27f395fb31e2ec21470ae"
+      },
+      {
+        "Size": 1536,
+        "Digest": "sha256:b6cee01498733b3fd1526deca4a4674822f4ca3bca0c4603d05f30154d60e1be",
+        "DiffID": "sha256:1975d4997775b895d2bb51339c8e4523ed05e53a57d9e6943ed9ce49fae5baf3"
+      },
+      {
+        "Size": 1310208,
+        "Digest": "sha256:f06c4ef14c62435af98b55ef1b6cb9ddb8bcbf3f536a497c07092a93e49f4ece",
+        "DiffID": "sha256:5ce30dbfa0915c60d2704d54945a9716c177890af861f43d35d1db4aaf0a800a"
+      },
+      {
+        "Size": 10752,
+        "Digest": "sha256:e5814ee389b03e2156d0b134c7f9068db6f793ff9e66c65af079dfce2fd2f2c2",
+        "DiffID": "sha256:5d9065953674c8a72e1d1ed68fec8d47d2ff7bdf60fd7089d45eaecfdf93a613"
+      },
+      {
+        "Size": 3454976,
+        "Digest": "sha256:34c87aee459490a86d037fb5bddf3284b86e70e270058d5c8a3291fc10271f1e",
+        "DiffID": "sha256:00274b7b291e8d9831597531f000ad7f43b0e74c74bcbbf925f788949a376eb7"
+      },
+      {
+        "Size": 80740864,
+        "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+        "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+      },
+      {
+        "Size": 966144,
+        "Digest": "sha256:b763e94b452161d181c73a095064bd2d95e60540916502f71a11db7d098db32f",
+        "DiffID": "sha256:cee065311d9b6301aa8a66d50c594b4fa56b18738ec5c39dfdcd6ae0d32a1d6a"
+      }
+    ]
+  },
+  "Results": [
+    {
+      "Target": "devsecops-portfolio:latest (alpine 3.25.1)",
+      "Class": "os-pkgs",
+      "Type": "alpine",
+      "Packages": [
+        {
+          "ID": "alpine-baselayout@3.8.0-r0",
+          "Name": "alpine-baselayout",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/alpine-baselayout@3.8.0-r0?arch=x86_64\u0026distro=3.25.1",
+            "UID": "563f1300c0f986c4"
+          },
+          "Version": "3.8.0-r0",
+          "Arch": "x86_64",
+          "SrcName": "alpine-baselayout",
+          "SrcVersion": "3.8.0-r0",
+          "Licenses": [
+            "GPL-2.0-only"
+          ],
+          "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
+          "DependsOn": [
+            "alpine-baselayout-data@3.8.0-r0",
+            "busybox-binsh@1.38.0-r13"
+          ],
+          "Layer": {
+            "Digest": "sha256:da0a1c98e295b19bf90c5840431e659b00b7b814a34fb0f154b38040131cf2a1",
+            "DiffID": "sha256:192ef72f2d77ba1ab2ecf129e48326122398b53a3b67f8b5301e97c807a02eb3"
+          },
+          "Digest": "sha1:7f183fb7e1aac01c4738f63a2de014536bbb7cd2",
+          "Digests": [
+            {
+              "Digest": "sha1:7f183fb7e1aac01c4738f63a2de014536bbb7cd2",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "etc/motd",
+            "etc/crontabs/root",
+            "etc/modprobe.d/aliases.conf",
+            "etc/modprobe.d/blacklist.conf",
+            "etc/modprobe.d/i386.conf",
+            "etc/profile.d/20locale.sh",
+            "etc/profile.d/README",
+            "etc/profile.d/color_prompt.sh.disabled",
+            "usr/lib/sysctl.d/00-alpine.conf",
+            "var/lock",
+            "var/run",
+            "var/spool/mail",
+            "var/spool/cron/crontabs"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "alpine-baselayout-data@3.8.0-r0",
+          "Name": "alpine-baselayout-data",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/alpine-baselayout-data@3.8.0-r0?arch=x86_64\u0026distro=3.25.1",
+            "UID": "c557ab2abe5a2cd5"
+          },
+          "Version": "3.8.0-r0",
+          "Arch": "x86_64",
+          "SrcName": "alpine-baselayout",
+          "SrcVersion": "3.8.0-r0",
+          "Licenses": [
+            "GPL-2.0-only"
+          ],
+          "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
+          "Layer": {
+            "Digest": "sha256:da0a1c98e295b19bf90c5840431e659b00b7b814a34fb0f154b38040131cf2a1",
+            "DiffID": "sha256:192ef72f2d77ba1ab2ecf129e48326122398b53a3b67f8b5301e97c807a02eb3"
+          },
+          "Digest": "sha1:83e56390c6f4cc5b6dedbe3f5b3692a251f7adda",
+          "Digests": [
+            {
+              "Digest": "sha1:83e56390c6f4cc5b6dedbe3f5b3692a251f7adda",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "etc/fstab",
+            "etc/group",
+            "etc/hostname",
+            "etc/hosts",
+            "etc/inittab",
+            "etc/modules",
+            "etc/mtab",
+            "etc/nsswitch.conf",
+            "etc/passwd",
+            "etc/profile",
+            "etc/protocols",
+            "etc/services",
+            "etc/shadow",
+            "etc/shells",
+            "etc/sysctl.conf"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "alpine-keys@2.6-r0",
+          "Name": "alpine-keys",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/alpine-keys@2.6-r0?arch=x86_64\u0026distro=3.25.1",
+            "UID": "93022a18bd5d1def"
+          },
+          "Version": "2.6-r0",
+          "Arch": "x86_64",
+          "SrcName": "alpine-keys",
+          "SrcVersion": "2.6-r0",
+          "Licenses": [
+            "MIT"
+          ],
+          "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
+          "Layer": {
+            "Digest": "sha256:da0a1c98e295b19bf90c5840431e659b00b7b814a34fb0f154b38040131cf2a1",
+            "DiffID": "sha256:192ef72f2d77ba1ab2ecf129e48326122398b53a3b67f8b5301e97c807a02eb3"
+          },
+          "Digest": "sha1:d6cf606cb7edc22858bf360411a2010b88d76de6",
+          "Digests": [
+            {
+              "Digest": "sha1:d6cf606cb7edc22858bf360411a2010b88d76de6",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "etc/apk/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub",
+            "etc/apk/keys/alpine-devel@lists.alpinelinux.org-5261cecb.rsa.pub",
+            "etc/apk/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-5243ef4b.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-524d27bb.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-5261cecb.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-58199dcc.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-58cbb476.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-58e4f17d.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-5e69ca50.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-60ac2099.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-61666e3f.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-616a9724.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-616abc23.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-616ac3bc.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-616adfeb.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-616db30d.rsa.pub",
+            "usr/share/apk/keys/alpine-devel@lists.alpinelinux.org-66ba20fe.rsa.pub",
+            "usr/share/apk/keys/aarch64/alpine-devel@lists.alpinelinux.org-58199dcc.rsa.pub",
+            "usr/share/apk/keys/aarch64/alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub",
+            "usr/share/apk/keys/armhf/alpine-devel@lists.alpinelinux.org-524d27bb.rsa.pub",
+            "usr/share/apk/keys/armhf/alpine-devel@lists.alpinelinux.org-616a9724.rsa.pub",
+            "usr/share/apk/keys/armv7/alpine-devel@lists.alpinelinux.org-524d27bb.rsa.pub",
+            "usr/share/apk/keys/armv7/alpine-devel@lists.alpinelinux.org-616adfeb.rsa.pub",
+            "usr/share/apk/keys/loongarch64/alpine-devel@lists.alpinelinux.org-66ba20fe.rsa.pub",
+            "usr/share/apk/keys/mips64/alpine-devel@lists.alpinelinux.org-5e69ca50.rsa.pub",
+            "usr/share/apk/keys/ppc64le/alpine-devel@lists.alpinelinux.org-58cbb476.rsa.pub",
+            "usr/share/apk/keys/ppc64le/alpine-devel@lists.alpinelinux.org-616abc23.rsa.pub",
+            "usr/share/apk/keys/riscv64/alpine-devel@lists.alpinelinux.org-60ac2099.rsa.pub",
+            "usr/share/apk/keys/riscv64/alpine-devel@lists.alpinelinux.org-616db30d.rsa.pub",
+            "usr/share/apk/keys/s390x/alpine-devel@lists.alpinelinux.org-58e4f17d.rsa.pub",
+            "usr/share/apk/keys/s390x/alpine-devel@lists.alpinelinux.org-616ac3bc.rsa.pub",
+            "usr/share/apk/keys/x86/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub",
+            "usr/share/apk/keys/x86/alpine-devel@lists.alpinelinux.org-5243ef4b.rsa.pub",
+            "usr/share/apk/keys/x86/alpine-devel@lists.alpinelinux.org-61666e3f.rsa.pub",
+            "usr/share/apk/keys/x86_64/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub",
+            "usr/share/apk/keys/x86_64/alpine-devel@lists.alpinelinux.org-5261cecb.rsa.pub",
+            "usr/share/apk/keys/x86_64/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "alpine-release@3.25.1-r0",
+          "Name": "alpine-release",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/alpine-release@3.25.1-r0?arch=x86_64\u0026distro=3.25.1",
+            "UID": "35560da738604fbe"
+          },
+          "Version": "3.25.1-r0",
+          "Arch": "x86_64",
+          "SrcName": "alpine-base",
+          "SrcVersion": "3.25.1-r0",
+          "Licenses": [
+            "MIT"
+          ],
+          "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
+          "DependsOn": [
+            "alpine-keys@2.6-r0"
+          ],
+          "Layer": {
+            "Digest": "sha256:da0a1c98e295b19bf90c5840431e659b00b7b814a34fb0f154b38040131cf2a1",
+            "DiffID": "sha256:192ef72f2d77ba1ab2ecf129e48326122398b53a3b67f8b5301e97c807a02eb3"
+          },
+          "Digest": "sha1:158f0a22cb9ba08f4252bee78f8de60d6c460a34",
+          "Digests": [
+            {
+              "Digest": "sha1:158f0a22cb9ba08f4252bee78f8de60d6c460a34",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "etc/alpine-release",
+            "etc/issue",
+            "etc/os-release",
+            "etc/secfixes.d/alpine",
+            "usr/lib/os-release"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "apk-tools@3.0.15-r0",
+          "Name": "apk-tools",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/apk-tools@3.0.15-r0?arch=x86_64\u0026distro=3.25.1",
+            "UID": "de80a574002efd11"
+          },
+          "Version": "3.0.15-r0",
+          "Arch": "x86_64",
+          "SrcName": "apk-tools",
+          "SrcVersion": "3.0.15-r0",
+          "Licenses": [
+            "GPL-2.0-only"
+          ],
+          "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
+          "DependsOn": [
+            "ca-certificates-bundle@20261020-r0",
+            "libapk@3.0.15-r0",
+            "libcrypto3@3.5.10-r0",
+            "musl@1.2.6-r7",
+            "zlib@1.4-r0"
+          ],
+          "Layer": {
+            "Digest": "sha256:f06c4ef14c62435af98b55ef1b6cb9ddb8bcbf3f536a497c07092a93e49f4ece",
+            "DiffID": "sha256:5ce30dbfa0915c60d2704d54945a9716c177890af861f43d35d1db4aaf0a800a"
+          },
+          "Digest": "sha1:f8a83b70b1b71bb476a841a4937e53814d747992",
+          "Digests": [
+            {
+              "Digest": "sha1:f8a83b70b1b71bb476a841a4937e53814d747992",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "sbin/apk"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "busybox@1.38.0-r13",
+          "Name": "busybox",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/busybox@1.38.0-r13?arch=x86_64\u0026distro=3.25.1",
+            "UID": "707ae9cbbf3b53ae"
+          },
+          "Version": "1.38.0-r13",
+          "Arch": "x86_64",
+          "SrcName": "busybox",
+          "SrcVersion": "1.38.0-r13",
+          "Licenses": [
+            "GPL-2.0-only"
+          ],
+          "Maintainer": "Sören Tempel \u003csoeren+alpine@soeren-tempel.net\u003e",
+          "DependsOn": [
+            "musl@1.2.6-r7"
+          ],
+          "Layer": {
+            "Digest": "sha256:f06c4ef14c62435af98b55ef1b6cb9ddb8bcbf3f536a497c07092a93e49f4ece",
+            "DiffID": "sha256:5ce30dbfa0915c60d2704d54945a9716c177890af861f43d35d1db4aaf0a800a"
+          },
+          "Digest": "sha1:5ac4d0a4ada869d49931e04c33f9d80aafa2641a",
+          "Digests": [
+            {
+              "Digest": "sha1:5ac4d0a4ada869d49931e04c33f9d80aafa2641a",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "bin/busybox",
+            "etc/securetty",
+            "etc/busybox-paths.d/busybox",
+            "etc/logrotate.d/acpid",
+            "etc/network/if-up.d/dad",
+            "etc/udhcpc/udhcpc.conf",
+            "usr/share/udhcpc/default.script"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "busybox-binsh@1.38.0-r13",
+          "Name": "busybox-binsh",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/busybox-binsh@1.38.0-r13?arch=x86_64\u0026distro=3.25.1",
+            "UID": "f474485e56953b09"
+          },
+          "Version": "1.38.0-r13",
+          "Arch": "x86_64",
+          "SrcName": "busybox",
+          "SrcVersion": "1.38.0-r13",
+          "Licenses": [
+            "GPL-2.0-only"
+          ],
+          "Maintainer": "Sören Tempel \u003csoeren+alpine@soeren-tempel.net\u003e",
+          "DependsOn": [
+            "busybox@1.38.0-r13"
+          ],
+          "Layer": {
+            "Digest": "sha256:f06c4ef14c62435af98b55ef1b6cb9ddb8bcbf3f536a497c07092a93e49f4ece",
+            "DiffID": "sha256:5ce30dbfa0915c60d2704d54945a9716c177890af861f43d35d1db4aaf0a800a"
+          },
+          "Digest": "sha1:392703ad570e4158d19f32f0b7623ccb84298aeb",
+          "Digests": [
+            {
+              "Digest": "sha1:392703ad570e4158d19f32f0b7623ccb84298aeb",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "bin/sh"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "ca-certificates-bundle@20261020-r0",
+          "Name": "ca-certificates-bundle",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/ca-certificates-bundle@20261020-r0?arch=x86_64\u0026distro=3.25.1",
+            "UID": "b5df6b0803f2488c"
+          },
+          "Version": "20261020-r0",
+          "Arch": "x86_64",
+          "SrcName": "ca-certificates",
+          "SrcVersion": "20261020-r0",
+          "Licenses": [
+            "MPL-2.0",
+            "MIT"
+          ],
+          "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
+          "Layer": {
+            "Digest": "sha256:da0a1c98e295b19bf90c5840431e659b00b7b814a34fb0f154b38040131cf2a1",
+            "DiffID": "sha256:192ef72f2d77ba1ab2ecf129e48326122398b53a3b67f8b5301e97c807a02eb3"
+          },
+          "Digest": "sha1:68129f34d877aef92a1a492c76cc8b5d0d71eef4",
+          "Digests": [
+            {
+              "Digest": "sha1:68129f34d877aef92a1a492c76cc8b5d0d71eef4",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "etc/ssl/cert.pem",
+            "etc/ssl/certs/ca-certificates.crt",
+            "etc/ssl1.1/cert.pem",
+            "etc/ssl1.1/certs"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "libapk@3.0.15-r0",
+          "Name": "libapk",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/libapk@3.0.15-r0?arch=x86_64\u0026distro=3.25.1",
+            "UID": "5f224bbf41d471ef"
+          },
+          "Version": "3.0.15-r0",
+          "Arch": "x86_64",
+          "SrcName": "apk-tools",
+          "SrcVersion": "3.0.15-r0",
+          "Licenses": [
+            "GPL-2.0-only"
+          ],
+          "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
+          "DependsOn": [
+            "libcrypto3@3.5.10-r0",
+            "libssl3@3.5.10-r0",
+            "musl@1.2.6-r7",
+            "zlib@1.4-r0"
+          ],
+          "Layer": {
+            "Digest": "sha256:f06c4ef14c62435af98b55ef1b6cb9ddb8bcbf3f536a497c07092a93e49f4ece",
+            "DiffID": "sha256:5ce30dbfa0915c60d2704d54945a9716c177890af861f43d35d1db4aaf0a800a"
+          },
+          "Digest": "sha1:9b0c4227d7df45fadc6237ef5eb2819a47cbd54d",
+          "Digests": [
+            {
+              "Digest": "sha1:9b0c4227d7df45fadc6237ef5eb2819a47cbd54d",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "usr/lib/libapk.so.3.0.0"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "libatomic@15.2.0-r9",
+          "Name": "libatomic",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/libatomic@15.2.0-r9?arch=x86_64\u0026distro=3.25.1",
+            "UID": "80fb137f340029b4"
+          },
+          "Version": "15.2.0-r9",
+          "Arch": "x86_64",
+          "SrcName": "gcc",
+          "SrcVersion": "15.2.0-r9",
+          "Licenses": [
+            "GPL-2.0-or-later",
+            "LGPL-2.1-or-later"
+          ],
+          "Maintainer": "Ariadne Conill \u003cariadne@dereferenced.org\u003e",
+          "DependsOn": [
+            "musl@1.2.6-r7"
+          ],
+          "Layer": {
+            "Digest": "sha256:bb13f0333d2bfd72be96f30fd646a54050c49a5dd5dfbf7bc34c1dd99df56b64",
+            "DiffID": "sha256:981c693a9dd5bc18637669172fbfdd10893094bb3caf3ef4bf587a1955ffb2b8"
+          },
+          "Digest": "sha1:96622a39eb12aafb303488d908ca64f1e0d842d3",
+          "Digests": [
+            {
+              "Digest": "sha1:96622a39eb12aafb303488d908ca64f1e0d842d3",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "usr/lib/libatomic.so.1",
+            "usr/lib/libatomic.so.1.2.0"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "libcrypto3@3.5.10-r0",
+          "Name": "libcrypto3",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/libcrypto3@3.5.10-r0?arch=x86_64\u0026distro=3.25.1",
+            "UID": "e27979a8f0c2ee66"
+          },
+          "Version": "3.5.10-r0",
+          "Arch": "x86_64",
+          "SrcName": "openssl",
+          "SrcVersion": "3.5.10-r0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
+          "DependsOn": [
+            "musl@1.2.6-r7"
+          ],
+          "Layer": {
+            "Digest": "sha256:da0a1c98e295b19bf90c5840431e659b00b7b814a34fb0f154b38040131cf2a1",
+            "DiffID": "sha256:192ef72f2d77ba1ab2ecf129e48326122398b53a3b67f8b5301e97c807a02eb3"
+          },
+          "Digest": "sha1:465f072d9edb2ea7b37966fa9b9fd59e444bf728",
+          "Digests": [
+            {
+              "Digest": "sha1:465f072d9edb2ea7b37966fa9b9fd59e444bf728",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "etc/ssl/ct_log_list.cnf",
+            "etc/ssl/ct_log_list.cnf.dist",
+            "etc/ssl/openssl.cnf",
+            "etc/ssl/openssl.cnf.dist",
+            "usr/lib/libcrypto.so.3",
+            "usr/lib/engines-3/afalg.so",
+            "usr/lib/engines-3/capi.so",
+            "usr/lib/engines-3/loader_attic.so",
+            "usr/lib/engines-3/padlock.so",
+            "usr/lib/ossl-modules/legacy.so"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "libgcc@15.2.0-r9",
+          "Name": "libgcc",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/libgcc@15.2.0-r9?arch=x86_64\u0026distro=3.25.1",
+            "UID": "eaea5f8fac244191"
+          },
+          "Version": "15.2.0-r9",
+          "Arch": "x86_64",
+          "SrcName": "gcc",
+          "SrcVersion": "15.2.0-r9",
+          "Licenses": [
+            "GPL-2.0-or-later",
+            "LGPL-2.1-or-later"
+          ],
+          "Maintainer": "Ariadne Conill \u003cariadne@dereferenced.org\u003e",
+          "DependsOn": [
+            "musl@1.2.6-r7"
+          ],
+          "Layer": {
+            "Digest": "sha256:bb13f0333d2bfd72be96f30fd646a54050c49a5dd5dfbf7bc34c1dd99df56b64",
+            "DiffID": "sha256:981c693a9dd5bc18637669172fbfdd10893094bb3caf3ef4bf587a1955ffb2b8"
+          },
+          "Digest": "sha1:7cd5eadaf2979e75d96db290f3540224fd6483cb",
+          "Digests": [
+            {
+              "Digest": "sha1:7cd5eadaf2979e75d96db290f3540224fd6483cb",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "usr/lib/libgcc_s.so.1"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "libssl3@3.5.10-r0",
+          "Name": "libssl3",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/libssl3@3.5.10-r0?arch=x86_64\u0026distro=3.25.1",
+            "UID": "f4a546f96a838e6b"
+          },
+          "Version": "3.5.10-r0",
+          "Arch": "x86_64",
+          "SrcName": "openssl",
+          "SrcVersion": "3.5.10-r0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
+          "DependsOn": [
+            "libcrypto3@3.5.10-r0",
+            "musl@1.2.6-r7"
+          ],
+          "Layer": {
+            "Digest": "sha256:da0a1c98e295b19bf90c5840431e659b00b7b814a34fb0f154b38040131cf2a1",
+            "DiffID": "sha256:192ef72f2d77ba1ab2ecf129e48326122398b53a3b67f8b5301e97c807a02eb3"
+          },
+          "Digest": "sha1:c22e9ef50da3c23ca3f7e32a25adf43b6ac7b4ef",
+          "Digests": [
+            {
+              "Digest": "sha1:c22e9ef50da3c23ca3f7e32a25adf43b6ac7b4ef",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "usr/lib/libssl.so.3"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "libstdc++@15.2.0-r9",
+          "Name": "libstdc++",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/libstdc%2B%2B@15.2.0-r9?arch=x86_64\u0026distro=3.25.1",
+            "UID": "2ca9dea8b8b44f59"
+          },
+          "Version": "15.2.0-r9",
+          "Arch": "x86_64",
+          "SrcName": "gcc",
+          "SrcVersion": "15.2.0-r9",
+          "Licenses": [
+            "GPL-2.0-or-later",
+            "LGPL-2.1-or-later"
+          ],
+          "Maintainer": "Ariadne Conill \u003cariadne@dereferenced.org\u003e",
+          "DependsOn": [
+            "libgcc@15.2.0-r9",
+            "musl@1.2.6-r7"
+          ],
+          "Layer": {
+            "Digest": "sha256:bb13f0333d2bfd72be96f30fd646a54050c49a5dd5dfbf7bc34c1dd99df56b64",
+            "DiffID": "sha256:981c693a9dd5bc18637669172fbfdd10893094bb3caf3ef4bf587a1955ffb2b8"
+          },
+          "Digest": "sha1:6d78e26a665972720fe9d0ccdf88390711ebed42",
+          "Digests": [
+            {
+              "Digest": "sha1:6d78e26a665972720fe9d0ccdf88390711ebed42",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "usr/lib/libstdc++.so.6",
+            "usr/lib/libstdc++.so.6.0.34"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "musl@1.2.6-r7",
+          "Name": "musl",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/musl@1.2.6-r7?arch=x86_64\u0026distro=3.25.1",
+            "UID": "19a3ca3c1ec838a0"
+          },
+          "Version": "1.2.6-r7",
+          "Arch": "x86_64",
+          "SrcName": "musl",
+          "SrcVersion": "1.2.6-r7",
+          "Licenses": [
+            "MIT"
+          ],
+          "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
+          "Layer": {
+            "Digest": "sha256:da0a1c98e295b19bf90c5840431e659b00b7b814a34fb0f154b38040131cf2a1",
+            "DiffID": "sha256:192ef72f2d77ba1ab2ecf129e48326122398b53a3b67f8b5301e97c807a02eb3"
+          },
+          "Digest": "sha1:54f2e126512cd7a825b773d5c2c9fc02665bd4e2",
+          "Digests": [
+            {
+              "Digest": "sha1:54f2e126512cd7a825b773d5c2c9fc02665bd4e2",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "lib/ld-musl-x86_64.so.1",
+            "lib/libc.musl-x86_64.so.1"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "musl-utils@1.2.6-r7",
+          "Name": "musl-utils",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/musl-utils@1.2.6-r7?arch=x86_64\u0026distro=3.25.1",
+            "UID": "ed3eaa9e8abff5e2"
+          },
+          "Version": "1.2.6-r7",
+          "Arch": "x86_64",
+          "SrcName": "musl",
+          "SrcVersion": "1.2.6-r7",
+          "Licenses": [
+            "MIT",
+            "BSD-2-Clause",
+            "GPL-2.0-or-later"
+          ],
+          "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
+          "DependsOn": [
+            "musl@1.2.6-r7",
+            "scanelf@1.3.11-r0"
+          ],
+          "Layer": {
+            "Digest": "sha256:da0a1c98e295b19bf90c5840431e659b00b7b814a34fb0f154b38040131cf2a1",
+            "DiffID": "sha256:192ef72f2d77ba1ab2ecf129e48326122398b53a3b67f8b5301e97c807a02eb3"
+          },
+          "Digest": "sha1:3ea034ccf2c33a9112c460c7dbf56e8c4b42071e",
+          "Digests": [
+            {
+              "Digest": "sha1:3ea034ccf2c33a9112c460c7dbf56e8c4b42071e",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "sbin/ldconfig",
+            "usr/bin/getconf",
+            "usr/bin/getent",
+            "usr/bin/iconv",
+            "usr/bin/ldd"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "scanelf@1.3.11-r0",
+          "Name": "scanelf",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/scanelf@1.3.11-r0?arch=x86_64\u0026distro=3.25.1",
+            "UID": "e3569440cf4aa46e"
+          },
+          "Version": "1.3.11-r0",
+          "Arch": "x86_64",
+          "SrcName": "pax-utils",
+          "SrcVersion": "1.3.11-r0",
+          "Licenses": [
+            "GPL-2.0-only"
+          ],
+          "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
+          "DependsOn": [
+            "musl@1.2.6-r7"
+          ],
+          "Layer": {
+            "Digest": "sha256:da0a1c98e295b19bf90c5840431e659b00b7b814a34fb0f154b38040131cf2a1",
+            "DiffID": "sha256:192ef72f2d77ba1ab2ecf129e48326122398b53a3b67f8b5301e97c807a02eb3"
+          },
+          "Digest": "sha1:b61eb30bd4209faea2ce0dd02b42f27c01c10e76",
+          "Digests": [
+            {
+              "Digest": "sha1:b61eb30bd4209faea2ce0dd02b42f27c01c10e76",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "usr/bin/scanelf"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "ssl_client@1.38.0-r13",
+          "Name": "ssl_client",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/ssl_client@1.38.0-r13?arch=x86_64\u0026distro=3.25.1",
+            "UID": "69865205546d7f6e"
+          },
+          "Version": "1.38.0-r13",
+          "Arch": "x86_64",
+          "SrcName": "busybox",
+          "SrcVersion": "1.38.0-r13",
+          "Licenses": [
+            "GPL-2.0-only"
+          ],
+          "Maintainer": "Sören Tempel \u003csoeren+alpine@soeren-tempel.net\u003e",
+          "DependsOn": [
+            "libcrypto3@3.5.10-r0",
+            "libssl3@3.5.10-r0",
+            "musl@1.2.6-r7"
+          ],
+          "Layer": {
+            "Digest": "sha256:f06c4ef14c62435af98b55ef1b6cb9ddb8bcbf3f536a497c07092a93e49f4ece",
+            "DiffID": "sha256:5ce30dbfa0915c60d2704d54945a9716c177890af861f43d35d1db4aaf0a800a"
+          },
+          "Digest": "sha1:1fa989c73cce50439385edede52e2125a3eac213",
+          "Digests": [
+            {
+              "Digest": "sha1:1fa989c73cce50439385edede52e2125a3eac213",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "usr/bin/ssl_client"
+          ],
+          "AnalyzedBy": "apk"
+        },
+        {
+          "ID": "zlib@1.4-r0",
+          "Name": "zlib",
+          "Identifier": {
+            "PURL": "pkg:apk/alpine/zlib@1.4-r0?arch=x86_64\u0026distro=3.25.1",
+            "UID": "da974b229fe1f85d"
+          },
+          "Version": "1.4-r0",
+          "Arch": "x86_64",
+          "SrcName": "zlib",
+          "SrcVersion": "1.4-r0",
+          "Licenses": [
+            "Zlib"
+          ],
+          "Maintainer": "Natanael Copa \u003cncopa@alpinelinux.org\u003e",
+          "DependsOn": [
+            "musl@1.2.6-r7"
+          ],
+          "Layer": {
+            "Digest": "sha256:da0a1c98e295b19bf90c5840431e659b00b7b814a34fb0f154b38040131cf2a1",
+            "DiffID": "sha256:192ef72f2d77ba1ab2ecf129e48326122398b53a3b67f8b5301e97c807a02eb3"
+          },
+          "Digest": "sha1:a831b62540dab4546b2d6b33571dec53ea37f10a",
+          "Digests": [
+            {
+              "Digest": "sha1:a831b62540dab4546b2d6b33571dec53ea37f10a",
+              "Source": "apk-installed-db"
+            }
+          ],
+          "InstalledFiles": [
+            "usr/lib/libz.so.1",
+            "usr/lib/libz.so.1.4"
+          ],
+          "AnalyzedBy": "apk"
+        }
+      ]
+    },
+    {
+      "Target": "Node.js",
+      "Class": "lang-pkgs",
+      "Type": "node-pkg",
+      "Packages": [
+        {
+          "ID": "@edge-runtime/cookies@6.0.0",
+          "Name": "@edge-runtime/cookies",
+          "Identifier": {
+            "PURL": "pkg:npm/%40edge-runtime/cookies@6.0.0",
+            "UID": "3bd6a072c21f51df"
+          },
+          "Version": "6.0.0",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/next/dist/compiled/@edge-runtime/cookies/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "@edge-runtime/ponyfill@4.0.0",
+          "Name": "@edge-runtime/ponyfill",
+          "Identifier": {
+            "PURL": "pkg:npm/%40edge-runtime/ponyfill@4.0.0",
+            "UID": "66ddb0c0f92d14a3"
+          },
+          "Version": "4.0.0",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/next/dist/compiled/@edge-runtime/ponyfill/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "@edge-runtime/primitives@6.0.0",
+          "Name": "@edge-runtime/primitives",
+          "Identifier": {
+            "PURL": "pkg:npm/%40edge-runtime/primitives@6.0.0",
+            "UID": "8dedc9922d84041a"
+          },
+          "Version": "6.0.0",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/next/dist/compiled/@edge-runtime/primitives/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "@img/colour@1.1.0",
+          "Name": "@img/colour",
+          "Identifier": {
+            "PURL": "pkg:npm/%40img/colour@1.1.0",
+            "UID": "d22a4f590f84adbe"
+          },
+          "Version": "1.1.0",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/@img/colour/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "@img/sharp-libvips-linux-x64@1.3.4",
+          "Name": "@img/sharp-libvips-linux-x64",
+          "Identifier": {
+            "PURL": "pkg:npm/%40img/sharp-libvips-linux-x64@1.3.4",
+            "UID": "defb9bc1fabf6a65"
+          },
+          "Version": "1.3.4",
+          "Licenses": [
+            "LGPL-3.0-or-later"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/@img/sharp-libvips-linux-x64/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "@img/sharp-libvips-linuxmusl-x64@1.3.4",
+          "Name": "@img/sharp-libvips-linuxmusl-x64",
+          "Identifier": {
+            "PURL": "pkg:npm/%40img/sharp-libvips-linuxmusl-x64@1.3.4",
+            "UID": "2d4958752fa4972"
+          },
+          "Version": "1.3.4",
+          "Licenses": [
+            "LGPL-3.0-or-later"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/@img/sharp-libvips-linuxmusl-x64/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "@img/sharp-linux-x64@0.35.5",
+          "Name": "@img/sharp-linux-x64",
+          "Identifier": {
+            "PURL": "pkg:npm/%40img/sharp-linux-x64@0.35.5",
+            "UID": "86aacba14d70e27c"
+          },
+          "Version": "0.35.5",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/@img/sharp-linux-x64/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "@img/sharp-linuxmusl-x64@0.35.5",
+          "Name": "@img/sharp-linuxmusl-x64",
+          "Identifier": {
+            "PURL": "pkg:npm/%40img/sharp-linuxmusl-x64@0.35.5",
+            "UID": "a34f3bcf87296f3f"
+          },
+          "Version": "0.35.5",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/@img/sharp-linuxmusl-x64/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "@next/env@15.5.28",
+          "Name": "@next/env",
+          "Identifier": {
+            "PURL": "pkg:npm/%40next/env@15.5.28",
+            "UID": "2806498d9bdc11f0"
+          },
+          "Version": "15.5.28",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/@next/env/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "@swc/helpers@0.5.15",
+          "Name": "@swc/helpers",
+          "Identifier": {
+            "PURL": "pkg:npm/%40swc/helpers@0.5.15",
+            "UID": "498612c409258958"
+          },
+          "Version": "0.5.15",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/@swc/helpers/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "caniuse-lite@1.0.30001817",
+          "Name": "caniuse-lite",
+          "Identifier": {
+            "PURL": "pkg:npm/caniuse-lite@1.0.30001817",
+            "UID": "5839b1c3e3e33192"
+          },
+          "Version": "1.0.30001817",
+          "Licenses": [
+            "CC-BY-4.0"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/caniuse-lite/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "client-only@0.0.1",
+          "Name": "client-only",
+          "Identifier": {
+            "PURL": "pkg:npm/client-only@0.0.1",
+            "UID": "5878e3cf522a10c2"
+          },
+          "Version": "0.0.1",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/client-only/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "corepack@0.37.0",
+          "Name": "corepack",
+          "Identifier": {
+            "PURL": "pkg:npm/corepack@0.37.0",
+            "UID": "8a81587b181a3e00"
+          },
+          "Version": "0.37.0",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:bb13f0333d2bfd72be96f30fd646a54050c49a5dd5dfbf7bc34c1dd99df56b64",
+            "DiffID": "sha256:981c693a9dd5bc18637669172fbfdd10893094bb3caf3ef4bf587a1955ffb2b8"
+          },
+          "FilePath": "usr/local/lib/node_modules/corepack/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "detect-libc@2.1.2",
+          "Name": "detect-libc",
+          "Identifier": {
+            "PURL": "pkg:npm/detect-libc@2.1.2",
+            "UID": "ddf1cba2a5b1bd8"
+          },
+          "Version": "2.1.2",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/detect-libc/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "nanoid@3.3.20",
+          "Name": "nanoid",
+          "Identifier": {
+            "PURL": "pkg:npm/nanoid@3.3.20",
+            "UID": "3c4d095728d9c9cc"
+          },
+          "Version": "3.3.20",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/nanoid/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "next@15.5.28",
+          "Name": "next",
+          "Identifier": {
+            "PURL": "pkg:npm/next@15.5.28",
+            "UID": "eb8c3a30d5fe75ce"
+          },
+          "Version": "15.5.28",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/next/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "picocolors@1.1.1",
+          "Name": "picocolors",
+          "Identifier": {
+            "PURL": "pkg:npm/picocolors@1.1.1",
+            "UID": "7ef5e2a8fc2a0ec3"
+          },
+          "Version": "1.1.1",
+          "Licenses": [
+            "ISC"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/picocolors/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "portfolio-ferid-saad-nextjs@1.0.0",
+          "Name": "portfolio-ferid-saad-nextjs",
+          "Identifier": {
+            "PURL": "pkg:npm/portfolio-ferid-saad-nextjs@1.0.0",
+            "UID": "7bcbae2cde76d9de"
+          },
+          "Version": "1.0.0",
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "postcss@8.4.31",
+          "Name": "postcss",
+          "Identifier": {
+            "PURL": "pkg:npm/postcss@8.4.31",
+            "UID": "9052ecef053367c7"
+          },
+          "Version": "8.4.31",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/next/node_modules/postcss/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "react@19.3.1",
+          "Name": "react",
+          "Identifier": {
+            "PURL": "pkg:npm/react@19.3.1",
+            "UID": "85adcdb4ccd9d521"
+          },
+          "Version": "19.3.1",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/react/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "react-dom@19.3.1",
+          "Name": "react-dom",
+          "Identifier": {
+            "PURL": "pkg:npm/react-dom@19.3.1",
+            "UID": "db28b12872654419"
+          },
+          "Version": "19.3.1",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/react-dom/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "react-is@19.2.0-canary-0bdb9206-20250818",
+          "Name": "react-is",
+          "Identifier": {
+            "PURL": "pkg:npm/react-is@19.2.0-canary-0bdb9206-20250818",
+            "UID": "b1532358214452cc"
+          },
+          "Version": "19.2.0-canary-0bdb9206-20250818",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/next/dist/compiled/react-is/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "react-refresh@0.12.0",
+          "Name": "react-refresh",
+          "Identifier": {
+            "PURL": "pkg:npm/react-refresh@0.12.0",
+            "UID": "50901a4217acb77"
+          },
+          "Version": "0.12.0",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/next/dist/compiled/react-refresh/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "regenerator-runtime@0.13.4",
+          "Name": "regenerator-runtime",
+          "Identifier": {
+            "PURL": "pkg:npm/regenerator-runtime@0.13.4",
+            "UID": "ba36186d6b86e698"
+          },
+          "Version": "0.13.4",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/next/dist/compiled/regenerator-runtime/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "semver@7.8.5",
+          "Name": "semver",
+          "Identifier": {
+            "PURL": "pkg:npm/semver@7.8.5",
+            "UID": "2e3ad6d8a474fd9e"
+          },
+          "Version": "7.8.5",
+          "Licenses": [
+            "ISC"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/semver/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "sharp@0.35.5",
+          "Name": "sharp",
+          "Identifier": {
+            "PURL": "pkg:npm/sharp@0.35.5",
+            "UID": "f385e0dcee5076f3"
+          },
+          "Version": "0.35.5",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/sharp/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "source-map-js@1.2.2",
+          "Name": "source-map-js",
+          "Identifier": {
+            "PURL": "pkg:npm/source-map-js@1.2.2",
+            "UID": "ee8e5d0156c442c6"
+          },
+          "Version": "1.2.2",
+          "Licenses": [
+            "BSD-3-Clause"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/source-map-js/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "styled-jsx@5.1.6",
+          "Name": "styled-jsx",
+          "Identifier": {
+            "PURL": "pkg:npm/styled-jsx@5.1.6",
+            "UID": "84f39344c086e847"
+          },
+          "Version": "5.1.6",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/styled-jsx/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "typescript@5.9.3",
+          "Name": "typescript",
+          "Identifier": {
+            "PURL": "pkg:npm/typescript@5.9.3",
+            "UID": "2735ac0aa7d8616f"
+          },
+          "Version": "5.9.3",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "FilePath": "app/node_modules/typescript/package.json",
+          "AnalyzedBy": "node-pkg"
+        },
+        {
+          "ID": "yarn@1.22.22",
+          "Name": "yarn",
+          "Identifier": {
+            "PURL": "pkg:npm/yarn@1.22.22",
+            "UID": "a475ae636b391b4"
+          },
+          "Version": "1.22.22",
+          "Licenses": [
+            "BSD-2-Clause"
+          ],
+          "Layer": {
+            "Digest": "sha256:b2c0fd336fa55771e605f285876d0d87bfe532815a216c1ffd967d2d3f0d10c6",
+            "DiffID": "sha256:5ab4a75cdcb14bd083bbf4514ce07c639cfd3a4496996ec0b3f3271b4e6c0cbb"
+          },
+          "FilePath": "opt/yarn-v1.22.22/package.json",
+          "AnalyzedBy": "node-pkg"
+        }
+      ],
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID": "CVE-2026-119346",
+          "VendorIDs": [
+            "GHSA-f3mh-rxg3-f5g2"
+          ],
+          "PkgID": "next@15.5.28",
+          "PkgName": "next",
+          "PkgPath": "app/node_modules/next/package.json",
+          "PkgIdentifier": {
+            "PURL": "pkg:npm/next@15.5.28",
+            "UID": "eb8c3a30d5fe75ce"
+          },
+          "InstalledVersion": "15.5.28",
+          "FixedVersion": "15.5.29, 16.4.5",
+          "Status": "fixed",
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-119346",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory npm",
+            "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
+          },
+          "Fingerprint": "sha256:8853ec499e3c91a037d63621a982860f58c55a24cbd3aee98146fe8a0df8ef3b",
+          "Title": "next: Next.js: Information disclosure via internal cookie header exposure",
+          "Description": "Next.js is a React framework for building full-stack web applications. From 15.0.0 until 15.5.29 and 16.4.5, Next.js applications that use NextResponse to set cookies on Edge runtime routes expose the internal x-middleware-set-cookie header in the public response. This affects App Router route handlers and Pages Router Edge API routes. The header duplicates each cookie value and its attributes, so JavaScript already running on the same origin can read values that the Set-Cookie header marks HttpOnly, including sensitive session tokens set on an affected response. This issue is fixed in versions 16.4.5 and 15.5.29.",
+          "Severity": "MEDIUM",
+          "CweIDs": [
+            "CWE-200",
+            "CWE-201"
+          ],
+          "VendorSeverity": {
+            "ghsa": 2,
+            "redhat": 2
+          },
+          "CVSS": {
+            "ghsa": {
+              "V40Vector": "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:P/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+              "V40Score": 6
+            },
+            "redhat": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:N/A:N",
+              "V3Score": 5.3
+            }
+          },
+          "References": [
+            "https://access.redhat.com/security/cve/CVE-2026-119346",
+            "https://github.com/vercel/next.js",
+            "https://github.com/vercel/next.js/commit/809be725f033ec7aa4c658ba2b7a084cb039d1f2",
+            "https://github.com/vercel/next.js/commit/9fc04bd869ded4900bed7d069832aa2c5f56fa29",
+            "https://github.com/vercel/next.js/releases/tag/v15.5.29",
+            "https://github.com/vercel/next.js/releases/tag/v16.4.5",
+            "https://github.com/vercel/next.js/security/advisories/GHSA-f3mh-rxg3-f5g2",
+            "https://nextjs.org/blog/november-2026-security-release",
+            "https://nvd.nist.gov/vuln/detail/CVE-2026-119346",
+            "https://www.cve.org/CVERecord?id=CVE-2026-119346"
+          ],
+          "PublishedDate": "2026-11-16T19:17:26.453Z",
+          "LastModifiedDate": "2026-11-17T17:17:52.983Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-119347",
+          "VendorIDs": [
+            "GHSA-7qx7-33qx-rqx2"
+          ],
+          "PkgID": "next@15.5.28",
+          "PkgName": "next",
+          "PkgPath": "app/node_modules/next/package.json",
+          "PkgIdentifier": {
+            "PURL": "pkg:npm/next@15.5.28",
+            "UID": "eb8c3a30d5fe75ce"
+          },
+          "InstalledVersion": "15.5.28",
+          "FixedVersion": "15.5.29, 16.4.5",
+          "Status": "fixed",
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-119347",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory npm",
+            "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
+          },
+          "Fingerprint": "sha256:cd79d2e029a0082cdc03271ad27a6601a143f205d597ea2a57fcd6a13009c7a6",
+          "Title": "next: Next.js: Denial of Service via improper SVG processing",
+          "Description": "Next.js is a React framework for building full-stack web applications. From 15.0.0 until 15.5.29 and 16.4.5, the /_next/image optimizer in self-hosted Next.js deployments can process attacker-supplied SVG content even when dangerouslyAllowSVG is false, which is the default. The SVG reaches a parser that the application intended to keep disabled, increasing exposure to denial of service and vulnerabilities in SVG decoding. This issue is fixed in versions 16.4.5 and 15.5.29.",
+          "Severity": "MEDIUM",
+          "CweIDs": [
+            "CWE-1287"
+          ],
+          "VendorSeverity": {
+            "ghsa": 2,
+            "redhat": 2
+          },
+          "CVSS": {
+            "ghsa": {
+              "V40Vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N",
+              "V40Score": 6.9
+            },
+            "redhat": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+              "V3Score": 5.3
+            }
+          },
+          "References": [
+            "https://access.redhat.com/security/cve/CVE-2026-119347",
+            "https://github.com/vercel/next.js",
+            "https://github.com/vercel/next.js/commit/4f133352e639589ad9872b9b55307b89b258e41b",
+            "https://github.com/vercel/next.js/commit/e66e656e7d423a828bdca5f87e82cef7038c57a6",
+            "https://github.com/vercel/next.js/releases/tag/v15.5.29",
+            "https://github.com/vercel/next.js/releases/tag/v16.4.5",
+            "https://github.com/vercel/next.js/security/advisories/GHSA-7qx7-33qx-rqx2",
+            "https://nextjs.org/blog/november-2026-security-release",
+            "https://nvd.nist.gov/vuln/detail/CVE-2026-119347",
+            "https://www.cve.org/CVERecord?id=CVE-2026-119347"
+          ],
+          "PublishedDate": "2026-11-16T19:17:26.68Z",
+          "LastModifiedDate": "2026-11-18T16:18:00.89Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-119348",
+          "VendorIDs": [
+            "GHSA-pc58-hwjq-p385"
+          ],
+          "PkgID": "next@15.5.28",
+          "PkgName": "next",
+          "PkgPath": "app/node_modules/next/package.json",
+          "PkgIdentifier": {
+            "PURL": "pkg:npm/next@15.5.28",
+            "UID": "eb8c3a30d5fe75ce"
+          },
+          "InstalledVersion": "15.5.28",
+          "FixedVersion": "16.4.5, 15.5.29",
+          "Status": "fixed",
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-119348",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory npm",
+            "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
+          },
+          "Fingerprint": "sha256:04153f444004e7a3b6a633e4b82d411fd7b2302425a34304b3ba2510257471b6",
+          "Title": "next: Next.js: Information disclosure via HTTP response desynchronization",
+          "Description": "Next.js is a React framework for building full-stack web applications. Prior to 15.5.29 and 16.4.5, self-hosted Next.js App Router route handlers and the fetch cache that return a fetched upstream response unchanged can emit a response whose declared framing does not match the body actually sent. When the application is behind an HTTP/1.1 reverse proxy that permits pipelined response queueing, a crafted upstream response can desynchronize responses between clients. The resulting desynchronization can inject a response into another client's queue or disclose another client's response. This issue is fixed in versions 16.4.5 and 15.5.29.",
+          "Severity": "MEDIUM",
+          "CweIDs": [
+            "CWE-444"
+          ],
+          "VendorSeverity": {
+            "ghsa": 2,
+            "redhat": 2
+          },
+          "CVSS": {
+            "ghsa": {
+              "V40Vector": "CVSS:4.0/AV:N/AC:H/AT:P/PR:N/UI:N/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N",
+              "V40Score": 6.3
+            },
+            "redhat": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N",
+              "V3Score": 4.8
+            }
+          },
+          "References": [
+            "https://access.redhat.com/security/cve/CVE-2026-119348",
+            "https://github.com/vercel/next.js",
+            "https://github.com/vercel/next.js/commit/2842833be3a5a1e5fef0c5fb8c96df74742eef2a",
+            "https://github.com/vercel/next.js/commit/848ec29a3fbe68c02edb022efe19b04356997c32",
+            "https://github.com/vercel/next.js/releases/tag/v15.5.29",
+            "https://github.com/vercel/next.js/releases/tag/v16.4.5",
+            "https://github.com/vercel/next.js/security/advisories/GHSA-pc58-hwjq-p385",
+            "https://nextjs.org/blog/november-2026-security-release",
+            "https://nvd.nist.gov/vuln/detail/CVE-2026-119348",
+            "https://www.cve.org/CVERecord?id=CVE-2026-119348"
+          ],
+          "PublishedDate": "2026-11-16T19:17:26.85Z",
+          "LastModifiedDate": "2026-11-18T16:18:01.14Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-45623",
+          "VendorIDs": [
+            "GHSA-6g55-p6wh-862q"
+          ],
+          "PkgID": "postcss@8.4.31",
+          "PkgName": "postcss",
+          "PkgPath": "app/node_modules/next/node_modules/postcss/package.json",
+          "PkgIdentifier": {
+            "PURL": "pkg:npm/postcss@8.4.31",
+            "UID": "9052ecef053367c7"
+          },
+          "InstalledVersion": "8.4.31",
+          "FixedVersion": "8.5.12",
+          "Status": "fixed",
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-45623",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory npm",
+            "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
+          },
+          "Fingerprint": "sha256:9a0769d86d12ab2a4a5e4d69191ff95cd29c3e759811ffda638176c1ed7ef37c",
+          "Title": "postcss: PostCSS: Information disclosure and denial of service via crafted CSS input",
+          "Description": "PostCSS takes a CSS file and provides an API to analyze and modify its rules by transforming the rules into an Abstract Syntax Tree. In versions 8.5.11 and prior, the PreviousMap parses the /*# sourceMappingURL=PATH */ comment from any CSS string passed to process() and dereferences PATH against the local filesystem with no scheme, allowlist, or traversal check. An attacker who controls the CSS input can cause the host process to read any file readable by Node and leak the first ~10 bytes of its content through the resulting JSON.parse SyntaxError message. The bug also yields a precise file-existence oracle and a controllable-read primitive that may be combined with large-file targets for DoS. The behaviour is triggered with PostCSS's default options — no from, no map, no plugins required — and is therefore reachable from any pipeline that runs untrusted CSS through PostCSS (CMS themes, user-uploaded styles, browser-extension/userstyle processors, build pipelines for third-party packages, blog comment renderers, etc.). This issue has been fixed in version 8.5.12.",
+          "Severity": "HIGH",
+          "CweIDs": [
+            "CWE-22",
+            "CWE-200"
+          ],
+          "VendorSeverity": {
+            "ghsa": 3,
+            "nvd": 4,
+            "redhat": 2,
+            "ubuntu": 2
+          },
+          "CVSS": {
+            "ghsa": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+              "V3Score": 7.5
+            },
+            "nvd": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:H",
+              "V3Score": 9.1
+            },
+            "redhat": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+              "V3Score": 7.5
+            }
+          },
+          "References": [
+            "https://access.redhat.com/security/cve/CVE-2026-45623",
+            "https://advisory.echohq.com/cve/CVE-2026-45623",
+            "https://github.com/advisories/GHSA-6g55-p6wh-862q",
+            "https://github.com/postcss/postcss",
+            "https://github.com/postcss/postcss/commit/aaec7b78b3ce2792585b4b300ef1bd5dd5b3e8ad",
+            "https://github.com/postcss/postcss/commit/c64b7488d2731dfa16213739b42c34faf5a9eba3",
+            "https://github.com/postcss/postcss/releases/tag/8.5.12",
+            "https://github.com/postcss/postcss/security/advisories/GHSA-6g55-p6wh-862q",
+            "https://nvd.nist.gov/vuln/detail/CVE-2026-45623",
+            "https://ubuntu.com/security/notices/USN-9386-1",
+            "https://www.cve.org/CVERecord?id=CVE-2026-45623"
+          ],
+          "PublishedDate": "2026-07-27T18:16:55.13Z",
+          "LastModifiedDate": "2026-08-07T00:13:41.957Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-73646",
+          "VendorIDs": [
+            "GHSA-r28c-9q8g-f849"
+          ],
+          "PkgID": "postcss@8.4.31",
+          "PkgName": "postcss",
+          "PkgPath": "app/node_modules/next/node_modules/postcss/package.json",
+          "PkgIdentifier": {
+            "PURL": "pkg:npm/postcss@8.4.31",
+            "UID": "9052ecef053367c7"
+          },
+          "InstalledVersion": "8.4.31",
+          "FixedVersion": "8.5.18",
+          "Status": "fixed",
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-73646",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory npm",
+            "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
+          },
+          "Fingerprint": "sha256:3b5614a0d83457b9276aa572407e63e70f771ce54ca12218f84ac9b4fcc7eb20",
+          "Title": "postcss: PostCSS: Information disclosure via path traversal in source map auto-loading",
+          "Description": "PostCSS takes a CSS file and provides an API to analyze and modify its rules by transforming the rules into an Abstract Syntax Tree. Prior to 8.5.18, lib/previous-map.js loadMap() passes attacker-controlled sourceMappingURL values to join(dirname(opts.from), annotation), and loadFile() permits traversed or absolute .map paths, allowing untrusted CSS processed without map: false to disclose sourcesContent from arbitrary reachable .map files through result.map. This issue is fixed in version 8.5.18.",
+          "Severity": "HIGH",
+          "CweIDs": [
+            "CWE-22"
+          ],
+          "VendorSeverity": {
+            "ghsa": 3,
+            "redhat": 3
+          },
+          "CVSS": {
+            "ghsa": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+              "V3Score": 7.5
+            },
+            "redhat": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+              "V3Score": 7.5
+            }
+          },
+          "References": [
+            "https://access.redhat.com/security/cve/CVE-2026-73646",
+            "https://advisory.echohq.com/cve/CVE-2026-73646",
+            "https://github.com/postcss/postcss",
+            "https://github.com/postcss/postcss/commit/95663d3eb7ba26f4854dd19d3b4f4425760cf56c",
+            "https://github.com/postcss/postcss/releases/tag/8.5.18",
+            "https://github.com/postcss/postcss/security/advisories/GHSA-r28c-9q8g-f849",
+            "https://nvd.nist.gov/vuln/detail/CVE-2026-73646",
+            "https://www.cve.org/CVERecord?id=CVE-2026-73646"
+          ],
+          "PublishedDate": "2026-08-17T16:17:47.257Z",
+          "LastModifiedDate": "2026-09-18T20:05:53.723Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-41305",
+          "VendorIDs": [
+            "GHSA-qx2v-qp2m-jg93"
+          ],
+          "PkgID": "postcss@8.4.31",
+          "PkgName": "postcss",
+          "PkgPath": "app/node_modules/next/node_modules/postcss/package.json",
+          "PkgIdentifier": {
+            "PURL": "pkg:npm/postcss@8.4.31",
+            "UID": "9052ecef053367c7"
+          },
+          "InstalledVersion": "8.4.31",
+          "FixedVersion": "8.5.10",
+          "Status": "fixed",
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-41305",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory npm",
+            "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
+          },
+          "Fingerprint": "sha256:5136523151b31ffee2b14ff237e7ef35e5f9f0ed2deede3ce8fc38ef5b2391fe",
+          "Title": "postcss: PostCSS: Cross-Site Scripting (XSS) via improper escaping of style closing tags",
+          "Description": "PostCSS takes a CSS file and provides an API to analyze and modify its rules by transforming the rules into an Abstract Syntax Tree. Versions prior to 8.5.10 do not escape `\u003c/style\u003e` sequences when stringifying CSS ASTs. When user-submitted CSS is parsed and re-stringified for embedding in HTML `\u003cstyle\u003e` tags, `\u003c/style\u003e` in CSS values breaks out of the style context, enabling XSS. Version 8.5.10 fixes the issue.",
+          "Severity": "MEDIUM",
+          "CweIDs": [
+            "CWE-79"
+          ],
+          "VendorSeverity": {
+            "ghsa": 2,
+            "redhat": 2
+          },
+          "CVSS": {
+            "ghsa": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N",
+              "V3Score": 6.1
+            },
+            "redhat": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N",
+              "V3Score": 6.1
+            }
+          },
+          "References": [
+            "https://access.redhat.com/security/cve/CVE-2026-41305",
+            "https://advisory.echohq.com/cve/CVE-2026-41305",
+            "https://github.com/advisories/GHSA-qx2v-qp2m-jg93",
+            "https://github.com/postcss/postcss",
+            "https://github.com/postcss/postcss/releases/tag/8.5.10",
+            "https://github.com/postcss/postcss/security/advisories/GHSA-qx2v-qp2m-jg93",
+            "https://nvd.nist.gov/vuln/detail/CVE-2026-41305",
+            "https://www.cve.org/CVERecord?id=CVE-2026-41305"
+          ],
+          "PublishedDate": "2026-04-24T03:16:11.547Z",
+          "LastModifiedDate": "2026-06-17T10:46:28.7Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-69153",
+          "VendorIDs": [
+            "GHSA-fxqj-rqcc-2cmp"
+          ],
+          "PkgID": "postcss@8.4.31",
+          "PkgName": "postcss",
+          "PkgPath": "app/node_modules/next/node_modules/postcss/package.json",
+          "PkgIdentifier": {
+            "PURL": "pkg:npm/postcss@8.4.31",
+            "UID": "9052ecef053367c7"
+          },
+          "InstalledVersion": "8.4.31",
+          "FixedVersion": "8.5.23",
+          "Status": "fixed",
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-69153",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory npm",
+            "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
+          },
+          "Fingerprint": "sha256:cc3c8903212aa4e84e67cf48e4c41d17493300957aac7bbafa468eacda20b4db",
+          "Title": "postcss: PostCSS: Information disclosure via crafted sourceMappingURL",
+          "Description": "PostCSS takes a CSS file and provides an API to analyze and modify its rules by transforming the rules into an Abstract Syntax Tree. Prior to 8.5.19, if from is unset, an attacker can cause PreviousMap.loadFile() to read an unintended source-map file by supplying an absolute or directory-traversal sourceMappingURL. The resulting map’s sources and sourcesContent may then be exposed to the application. This issue is fixed in version 8.5.19.",
+          "Severity": "MEDIUM",
+          "CweIDs": [
+            "CWE-22",
+            "CWE-200"
+          ],
+          "VendorSeverity": {
+            "ghsa": 2,
+            "nvd": 2,
+            "redhat": 2
+          },
+          "CVSS": {
+            "ghsa": {
+              "V40Vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N",
+              "V40Score": 6.3
+            },
+            "nvd": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+              "V3Score": 5.3
+            },
+            "redhat": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+              "V3Score": 5.3
+            }
+          },
+          "References": [
+            "https://access.redhat.com/security/cve/CVE-2026-69153",
+            "https://advisory.echohq.com/cve/CVE-2026-69153",
+            "https://github.com/postcss/postcss",
+            "https://github.com/postcss/postcss/commit/7beca139e70f9075c6b19700fcb00dd8033e5da8",
+            "https://github.com/postcss/postcss/releases/tag/8.5.19",
+            "https://github.com/postcss/postcss/security/advisories/GHSA-fxqj-rqcc-2cmp",
+            "https://nvd.nist.gov/vuln/detail/CVE-2026-69153",
+            "https://www.cve.org/CVERecord?id=CVE-2026-69153"
+          ],
+          "PublishedDate": "2026-08-03T17:16:46.127Z",
+          "LastModifiedDate": "2026-08-05T14:58:45.517Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-137201",
+          "VendorIDs": [
+            "GHSA-rfgr-cjwv-66j6"
+          ],
+          "PkgID": "semver@7.8.5",
+          "PkgName": "semver",
+          "PkgPath": "app/node_modules/semver/package.json",
+          "PkgIdentifier": {
+            "PURL": "pkg:npm/semver@7.8.5",
+            "UID": "2e3ad6d8a474fd9e"
+          },
+          "InstalledVersion": "7.8.5",
+          "FixedVersion": "5.7.3, 6.3.2, 7.8.6",
+          "Status": "fixed",
+          "Layer": {
+            "Digest": "sha256:08fc08047272e997ccacdd0e0f62eb3ea8850d344bef1066b67b5285acf48346",
+            "DiffID": "sha256:ea9f44ba41b5cc517197312a55ab9fafe5f31ed0548912caf866ac11d817e2b9"
+          },
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-137201",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory npm",
+            "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
+          },
+          "Fingerprint": "sha256:4ba00a8f56621ef547a489766433f98c6a9f410895e095ab903ea441ed92e332",
+          "Title": "node-semver is the semver parser for node. Prior to versions 5.7.3, 6. ...",
+          "Description": "node-semver is the semver parser for node. Prior to versions 5.7.3, 6.3.2, and 7.8.6, parsing a crafted version range containing a long sequence of `v` or `=` characters can cause excessive CPU use in `semver`. Processing time grows quadratically with input length: doubling the input length takes approximately four times as long to process. The impact is denial of service only. Range parsing is synchronous, so a slow parse can block the Node.js event loop and delay other work in the same process. Applications are affected if they pass untrusted range strings to a range-parsing API, such as `new Range()`, `validRange()`, `satisfies()`, `maxSatisfying()`, or `minSatisfying()`, without an appropriate input-length limit. This issue concerns range parsing, not APIs that only parse or compare individual versions. The reported tests showed substantial delays for crafted strings longer than approximately 16,000 characters, including about 1.3 seconds for 32,000 characters and 5 seconds for 64,000 characters. These measurements depend on the runtime and hardware; 16,000 characters is not a guaranteed safe cutoff. Applications that only process trusted ranges, or enforce a sufficiently small range-length limit before parsing, are not exposed to this attack. The fixes in versions 5.7.3, 6.3.2, and 7.8.6 replace the affected regex-based comparator whitespace normalization with a scanner. The existing exported regular expressions are unchanged. As a workaround, reject untrusted range strings that exceed an application-appropriate length limit before calling any range-parsing API. For applications that only need short ranges, a limit of 256 characters is one option. Choose a limit that accommodates legitimate inputs; do not truncate ranges, because truncation can change their meaning.",
+          "Severity": "MEDIUM",
+          "CweIDs": [
+            "CWE-400",
+            "CWE-770"
+          ],
+          "VendorSeverity": {
+            "ghsa": 2
+          },
+          "CVSS": {
+            "ghsa": {
+              "V3Vector": "CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+              "V3Score": 6.2
+            }
+          },
+          "References": [
+            "https://github.com/npm/node-semver",
+            "https://github.com/npm/node-semver/commit/69b305d8a243c1ae9e0982dbe67217ab2bb9474b",
+            "https://github.com/npm/node-semver/commit/722700169ff904de775fb1b2b09dce700ff050b8",
+            "https://github.com/npm/node-semver/commit/f4ed953b48d187cf373b14541f4ced5710dc7fc6",
+            "https://github.com/npm/node-semver/pull/918",
+            "https://github.com/npm/node-semver/pull/925",
+            "https://github.com/npm/node-semver/pull/927",
+            "https://github.com/npm/node-semver/releases/tag/v5.7.3",
+            "https://github.com/npm/node-semver/releases/tag/v6.3.2",
+            "https://github.com/npm/node-semver/releases/tag/v7.8.6",
+            "https://github.com/npm/node-semver/security/advisories/GHSA-rfgr-cjwv-66j6",
+            "https://nvd.nist.gov/vuln/detail/CVE-2026-137201"
+          ],
+          "PublishedDate": "2026-12-15T18:17:52.657Z",
+          "LastModifiedDate": "2026-12-18T21:55:18.98Z"
+        }
+      ]
+    }
+  ]
+}

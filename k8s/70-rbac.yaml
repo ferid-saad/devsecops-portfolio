@@ -1,0 +1,32 @@
+# Étapes 161 à 163 : l'application ne peut lire que sa propre configuration
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: portfolio-app
+  namespace: portfolio
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: lire-configuration
+  namespace: portfolio
+rules:
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [api-config]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: portfolio-app-lire-configuration
+  namespace: portfolio
+subjects:
+  - kind: ServiceAccount
+    name: portfolio-app
+    namespace: portfolio
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: lire-configuration

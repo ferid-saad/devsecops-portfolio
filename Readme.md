@@ -2,6 +2,8 @@
 
 Ce projet est une réinterprétation moderne et interactive du CV de **Ferid Saad** (initialement réalisé en HTML/CSS/JS dans le cadre du TP1 Déploiement & CI/CD), entièrement reconstruite avec **Next.js 15**, **React 19**, **TypeScript** et un design system **Vanilla CSS** ultra-moderne avec mode sombre/clair, terminal interactif et conteneurisation Docker DevSecOps.
 
+> Suivi du plan complet (étapes 1 à 311) : [docs/SUIVI-PLAN.md](docs/SUIVI-PLAN.md)
+
 ---
 
 ## 🌟 Points Forts & Fonctionnalités
@@ -26,14 +28,14 @@ Ce projet est une réinterprétation moderne et interactive du CV de **Ferid Saa
 ## 🚀 Démarrage Rapide en Local
 
 ### Prérequis
-- **Node.js** >= 18.x (testé sur v24.x)
+- **Node.js** >= 22.x (testé sur v24.x)
 - **npm** ou **yarn** / **pnpm**
 
 ### Installation et Lancement
 ```bash
-# 1. Cloner la branche 'portfilio'
-git clone -b portfilio https://github.com/ferid-saad/devsecops-portfolio.git
-cd TP1-Dep-App-CI-CD
+# 1. Cloner le dépôt
+git clone https://github.com/ferid-saad/devsecops-portfolio.git
+cd devsecops-portfolio
 
 # 2. Installer les dépendances
 npm install
@@ -57,13 +59,14 @@ npm run start
 Conformément à la philosophie DevSecOps du TP1, le projet comprend un `Dockerfile` multi-stage sécurisé et optimisé pour Next.js (sortie `standalone`) et un fichier `docker-compose.yml`.
 
 ### Caractéristiques de Sécurité :
-- **Image de base minimale** : Alpine Linux (`node:20-alpine`) pour minimiser la surface d'attaque.
+- **Image de base minimale** : Alpine Linux (`node:24-alpine`) pour minimiser la surface d'attaque.
 - **Utilisateur non-privilégié** : Exécution sous l'utilisateur système `nextjs` (UID 1001), sans aucun privilège root.
 - **Healthcheck actif** : `wget -qO- http://localhost:8080/ || exit 1` testé toutes les 30 secondes.
 - **Option no-new-privileges** activée dans Compose.
 
 ### 1. Lancement via Docker Compose
 ```bash
+cp .env.example .env   # puis choisir un mot de passe PostgreSQL
 docker compose up -d --build
 ```
 
@@ -72,7 +75,7 @@ Vérifiez le statut du conteneur :
 docker compose ps
 ```
 
-L'application est accessible sur [http://localhost:8081](http://localhost:8081).
+L'application est accessible sur [http://localhost:3000](http://localhost:3000).
 
 ### 2. Lancement manuel avec Docker CLI
 ```bash
@@ -670,9 +673,18 @@ Portfolio accessible sur la VM cible :
 
 ![Portfolio déployé](images/etape-43-portfolio.png)
 
-## Etape 44-45:Vagrant
+## Étapes 44 et 45 : Vagrant + Ansible — étude théorique (non réalisée)
 
-le fichier est créer mais probleme avec la virtualisation imbriquée à completer
+`vagrant up` échoue dans la VM d'administration : VT-x n'est pas disponible, car la virtualisation
+imbriquée n'est pas active. Le principe est le suivant :
+
+- **Étape 44** : le `Vagrantfile` décrit la VM (box, IP, mémoire) et déclare un *provisioner* Ansible.
+  `vagrant up` crée la VM, puis lance `ansible/deploy-portfolio.yml`, qui installe Docker et déploie
+  le Portfolio.
+- **Étape 45** : `vagrant destroy -f` supprime la VM et `vagrant up` la recrée à l'identique. Ce test
+  montre que l'environnement dépend uniquement du code versionné, et non de réglages manuels.
+
+Le playbook utilisé par ce scénario est le même que celui testé à l'étape 43 sur `server-3`.
 
 ## Étape 46 : route POST /api/contact
 
@@ -910,10 +922,10 @@ Enregistrer durablement les messages envoyés depuis le formulaire de contact da
 ### Implémentation
 - Utilisation du module `pg` (`Pool`).
 - Connexion à PostgreSQL via `DATABASE_URL`.
-- Création automatique de la table `contacts`.
+- Table `contacts` (créée par l'API à cette étape, puis par les migrations Prisma depuis l'étape 55).
 - Validation des données avec Zod.
 - Insertion SQL paramétrée pour prévenir les injections SQL.
-- Initialisation de la base avant le démarrage de l'API.
+- Vérification de la base avant le démarrage de l'API.
 
 ### Structure de la table
 
@@ -941,55 +953,121 @@ SELECT id, name, created_at
 FROM contacts
 ORDER BY id DESC
 LIMIT 5;
-
-**3. Capture d'écran**
 ```
+
 ![Validation de la persistance PostgreSQL](images/etape-54-postgresql.png)
 
-## XI. Tests automatisés et validation CI/CD
+## Étape 55 : migrations de base de données avec Prisma
 
-### Étape 55 : tests automatisés de l'API
+La table `contacts` était créée par l'API à chaque démarrage. Elle est maintenant décrite dans
+`api/prisma/schema.prisma` et créée par une migration versionnée dans Git :
 
-Les tests utilisent le module natif `node:test` et `node:assert/strict`.
-
-Fichier : `api/validation/contact.test.js`
-
-Scénarios testés :
-- Acceptation d'un contact valide.
-- Rejet d'un nom trop court.
-- Rejet d'une adresse email invalide.
-- Rejet d'un message trop court.
-- Rejet des champs supplémentaires.
-- Suppression des espaces inutiles.
-- Acceptation du sujet facultatif.
-
-**Résultat : 7 tests réussis, 0 échec.**
-
-Commande :
-
-```powershell
-npm --prefix .\api test
+```text
+api/
+├── prisma.config.mjs
+└── prisma/
+    ├── schema.prisma
+    └── migrations/20261229200000_create_contacts/migration.sql
 ```
 
-### Étape 56 : intégration continue avec GitHub Actions
+L'API garde le module `pg` pour ses requêtes : Prisma ne gère que le schéma.
 
-Workflow : `.github/workflows/ci.yml`
+Dans Docker Compose, le service `migrate` applique les migrations puis s'arrête. L'API ne démarre
+que si `migrate` a réussi (`service_completed_successfully`).
 
-Déclencheurs :
-- Push sur `activite-4`, `main` et `develop`.
-- Pull Request vers ces branches.
+Commande qui exécute les migrations :
 
-Stages :
-1. Checkout du dépôt.
-2. Configuration de Node.js 24.
-3. Installation des dépendances API.
-4. Exécution des tests API.
-5. Installation des dépendances frontend.
-6. Build de production Next.js.
+```bash
+docker compose run --rm migrate
+```
 
-**Résultat : workflow DevSecOps CI réussi sur GitHub Actions.**
+Hors de Docker, avec `DATABASE_URL` définie : `npm --prefix api run migrate`.
 
-### Étape 57 : intégration continue avec Jenkins
+![Migration appliquée](images/etape-55-migration.png)
+
+*Migration appliquée dans GitHub Actions.*
+
+**Base déjà existante** (table créée avant l'étape 55) : à faire une seule fois, pour indiquer à
+Prisma que la première migration est déjà appliquée, sans perdre les messages enregistrés :
+
+```bash
+docker compose run --rm migrate node_modules/.bin/prisma migrate resolve --applied 20261229200000_create_contacts
+```
+
+## Étape 56 : variables de connexion dans `.env.example`
+
+`.env.example` contient `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` et `DATABASE_URL`, avec
+des valeurs fictives. Le vrai fichier `.env` est exclu de Git et des images Docker (`.dockerignore`) :
+sans cette exclusion, Next.js le copie dans sa sortie `standalone`, donc dans l'image finale.
+
+# XIV. Tests applicatifs
+
+## Étape 57 : test automatisé du frontend
+
+Outils : Vitest, Testing Library et jsdom. Le fichier `tests/contact.test.tsx` vérifie que le
+formulaire de contact envoie les données et confirme l'envoi, et qu'il affiche l'erreur de l'API.
+
+```bash
+npm test
+```
+
+## Étape 58 : tests des routes de l'API
+
+L'application Express est créée par `createApp()` dans `api/app.js` ; `api/server.js` ne fait que la
+démarrer. Les tests lancent ainsi l'API sur un port libre, avec une fausse base de données.
+
+- `api/test/routes.test.js` : health, projects, skills, contact, 404 et en-têtes Helmet.
+- `api/validation/contact.test.js` : schéma Zod.
+
+```bash
+npm --prefix api test
+```
+
+![Tests automatisés de l'API](images/etape-55-tests.png)
+
+*Première série de tests (schéma Zod).*
+
+## Étape 59 : entrées invalides, injections et requêtes malformées
+
+Fichier : `api/test/security.test.js`, lancé avec la même commande.
+
+| Cas testé | Réponse attendue |
+|---|---|
+| Corps vide, tableau, mauvais type, champ non prévu, message trop long | 400, rien en base |
+| Injection NoSQL (`{"$gt": ""}`) ou SQL dans l'e-mail | 400, rien en base |
+| Injection SQL dans le message | 201, le texte reste une simple valeur (requête paramétrée) |
+| Pollution de prototype (`__proto__`) | Aucun effet sur les objets |
+| JSON malformé ou corps qui n'est pas du JSON | 400 |
+| Corps de plus de 10 Ko | 413 |
+| Trop de requêtes | 429 |
+| Panne de la base | 500, sans détail technique |
+
+Résultat pour les étapes 58 et 59 : **28 tests réussis, 0 échec**.
+
+## Étape 60 : test d'intégration frontend -> API -> PostgreSQL
+
+`api/test-integration/chain.test.js` envoie un message au frontend, puis le relit directement dans
+PostgreSQL. `docker-compose.test.yml` publie des ports de test (3100, 4100, 5433).
+
+```powershell
+docker compose -p portfolio-test -f docker-compose.yml -f docker-compose.test.yml up -d --build
+$env:FRONTEND_URL = "http://localhost:3100"
+$env:DATABASE_URL = "postgresql://<POSTGRES_USER>:<POSTGRES_PASSWORD>@localhost:5433/<POSTGRES_DB>"
+npm --prefix api run test:integration
+docker compose -p portfolio-test -f docker-compose.yml -f docker-compose.test.yml down -v
+```
+
+Le même test est lancé à chaque exécution du workflow GitHub Actions :
+
+![Test d'intégration réussi](images/etape-60-integration.png)
+
+# XV. Jenkins : tests et images Docker
+
+## Étape 61 : tests exécutés automatiquement par Jenkins
+
+Le `Jenkinsfile` lance les stages `API Tests`, `Frontend Tests` et `Integration Tests` à chaque build.
+
+Première version du pipeline :
 
 Pipeline défini dans le fichier `Jenkinsfile`.
 
@@ -1002,6 +1080,8 @@ Stages :
 6. Frontend Build.
 
 **Résultat : build Jenkins #7 réussi, avec les six stages validés.**
+![Pipeline Jenkins](images/etape-58-pipeline-jenkins.png)
+*Figure : pipeline Jenkins exécuté avec succès (build #7).*
 
 Correction technique : suppression du BOM UTF-8 au début du Jenkinsfile afin de permettre son interprétation correcte par Jenkins.
 
@@ -1020,6 +1100,1115 @@ Correction technique : suppression du BOM UTF-8 au début du Jenkinsfile afin de
 | GitHub Actions | Réussi |
 | Jenkins | Build #7 réussi |
 | Build frontend Next.js | Réussi |
+
+## Étapes 62 et 63 : images Docker avec le Git SHA comme tag
+
+Le stage `Checkout` calcule le SHA court du commit, utilisé comme tag par tous les stages suivants :
+
+```groovy
+env.IMAGE_TAG = sh(script: 'git rev-parse --short=7 HEAD', returnStdout: true).trim()
+```
+
+```bash
+docker build -t "devsecops-api:$IMAGE_TAG" ./api
+docker build -t "devsecops-portfolio:$IMAGE_TAG" .
+```
+
+Un tag correspond donc à un seul commit, ce que `latest` ou un numéro de build ne garantit pas.
+
+# XVI. Pipeline DevSecOps Jenkins
+
+## Étapes 64 à 69 : contrôles de sécurité
+
+| Étape | Stage | Outil | Le pipeline échoue si |
+|---|---|---|---|
+| 64 | Secrets | Gitleaks | un secret est trouvé dans l'historique Git |
+| 65 | SAST | Semgrep | une alerte de niveau ERROR est trouvée |
+| 66 | Dépendances | npm audit | une vulnérabilité critique est trouvée |
+| 67 | Dépendances | OWASP Dependency-Check | un score CVSS est supérieur ou égal à 9 |
+| 68 | Images | Trivy | une vulnérabilité HIGH ou CRITICAL est trouvée |
+
+Les rapports sont archivés dans Jenkins (`reports/`).
+
+**Prérequis Jenkins :** Node.js 22 ou plus et Docker Compose.
+
+### Étape 67 : OWASP Dependency-Check — étude théorique (stage écrit, non exécuté)
+
+`npm audit` compare les paquets npm aux avis de sécurité publiés pour npm. Dependency-Check identifie
+les composants, les rapproche des CVE de la base NVD et attribue à chacun un score CVSS. Les deux
+outils se complètent : une faille absente d'une source peut figurer dans l'autre. En contrepartie, le
+rapprochement par nom de produit peut produire des faux positifs, à vérifier à la main.
+
+Le stage est présent dans le `Jenkinsfile` mais désactivé par défaut, car le premier téléchargement de
+la base NVD est long. Pour l'activer : créer le credential « Secret text » `nvd-api-key`, puis lancer
+le build avec le paramètre `RUN_DEPENDENCY_CHECK`.
+
+**Pipeline volontairement échoué (étape 69)** : sur une branche de démonstration jamais fusionnée, on
+commite une fausse clé AWS. La clé est construite en deux morceaux pour ne pas figurer dans ce README.
+
+```powershell
+git switch -c demo/pipeline-echec
+"const cle = '" + "AKIA" + "Q3ERT5YUI7OPAS2D" + "';" | Set-Content demo-secret.js
+git add demo-secret.js
+git commit -m "test: faux secret pour l'etape 69"
+```
+
+Le stage `Secrets - Gitleaks` échoue et aucune image n'est construite ni publiée.
+
+## Étape 68 : scan des images avec Trivy (résultats)
+
+Les images ont été analysées avec Trivy 0.77.0.
+
+| Image | CRITICAL | HIGH | MEDIUM | LOW |
+|---|---:|---:|---:|---:|
+| API | 0 | 0 | 0 | 0 |
+| Frontend | 0 | 0 | 4 | 0 |
+| Total | 0 | 0 | 4 | 0 |
+
+Aucune vulnérabilité CRITICAL ou HIGH n'a été détectée. Quatre vulnérabilités MEDIUM restent présentes dans l'image frontend.
+
+Rapports :
+- `reports/api-trivy-final.json`
+- `reports/frontend-trivy-final.json`
+
+### Bilan
+
+| Élément | Résultat |
+|---|---|
+| Dockerfiles | Optimisés |
+| Utilisateurs non-root | Configurés |
+| Healthchecks | Configurés |
+| Scan API | 0 vulnérabilité |
+| Scan frontend | 4 MEDIUM |
+| SBOM API et frontend | Générés et validés |
+
+
+## Étapes 68 et 73 : Trivy dans Jenkins et GitHub Actions
+
+L'analyse de sécurité des images Docker est intégrée dans les pipelines CI/CD.
+
+### 68.1 Pipeline Jenkins avec Trivy
+
+Le pipeline Jenkins exécute les analyses de vulnérabilités des images API et Frontend.
+
+- Trivy 0.77.0.
+- Analyse des vulnérabilités.
+- Génération des rapports JSON.
+- Contrôle des vulnérabilités HIGH et CRITICAL.
+- Cache Trivy persistant avec un volume Docker.
+- Timeout de téléchargement de la base augmenté à 15 minutes.
+
+![Pipeline Jenkins avec Trivy](images/etape-60-pipeline-jenkins-trivy.png)
+
+### 68.2 Pipeline GitHub Actions avec Trivy
+
+Intégration de l'analyse de sécurité dans GitHub Actions.
+
+![Pipeline GitHub Actions avec Trivy](images/etape-60-trivy-github-actions.png)
+
+# Activité 5 — GitHub Actions, SBOM et sécurité de la Supply Chain
+
+Les étapes marquées « étude théorique » sont expliquées mais n'ont pas été réalisées.
+
+## Étapes 70 à 73 : workflow GitHub Actions
+
+Fichier : `.github/workflows/ci.yml`, lancé à chaque push et Pull Request sur `activite-*`, `main` et
+`develop`.
+
+| Job | Étape | Contrôle | Le job échoue si |
+|---|---|---|---|
+| `tests` | 70 | Tests de l'API et du frontend | un test échoue |
+| `secrets` | 71 | Gitleaks sur tout l'historique Git | un secret est trouvé |
+| `sast` | 71 | Semgrep | une alerte de niveau ERROR est trouvée |
+| `dependencies` | 71 | `npm audit` | une vulnérabilité critique est trouvée |
+| `images` | 72, 73 | Construction, test d'intégration, SBOM, scan Trivy | une vulnérabilité HIGH ou CRITICAL est trouvée |
+
+Le job `images` attend la réussite des quatre autres. Les rapports Trivy et les SBOM sont conservés
+30 jours dans l'artefact `security-reports`.
+
+![Workflow GitHub Actions réussi](images/etape-70-workflow.png)
+
+*Exécution réussie des cinq jobs.*
+
+Un contrôle en échec bloque la livraison. Ici, le premier essai de publication sur GHCR a échoué, puis a
+été corrigé dans le commit `1883e97` :
+
+![Workflow en échec](images/etape-81-controle-en-echec.png)
+
+Première version du workflow :
+
+![Pipeline GitHub Actions](images/etape-55-pipeline-github-action.png)
+
+## Étape 74 : CodeQL et comparaison avec Semgrep
+
+CodeQL est activé avec la configuration par défaut de GitHub.
+
+![Alertes CodeQL](images/etape-74-codeql.png)
+
+| Critère | CodeQL | Semgrep |
+|---|---|---|
+| Alertes trouvées | 0 | 0 de niveau ERROR |
+| Code analysé | `main` : JavaScript/TypeScript et workflows | `activite-5` : `app`, `components`, `lib`, `api` |
+| Méthode | Suit le trajet des données dans tout le code | Recherche des motifs, fichier par fichier |
+| Configuration | Dans l'interface de GitHub | Dans `ci.yml`, avec les règles choisies |
+| Résultats | Onglet Security and quality | Logs du job `sast` |
+| Usage hors de GitHub | Limité par sa licence | Oui, le même stage existe dans Jenkins |
+
+Les deux outils n'ont pas analysé la même branche : le résultat « 0 alerte » ne permet donc pas de les
+départager. Une absence d'alerte ne prouve pas non plus l'absence de faille.
+
+## Étape 76 : permissions du GITHUB_TOKEN
+
+Le workflow n'a que `contents: read` par défaut. Seul le job `images` reçoit deux droits de plus :
+`packages: write` pour publier sur GHCR et `id-token: write` pour signer avec Cosign.
+
+## Étape 77 : actions épinglées par SHA
+
+```yaml
+- uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+```
+
+Un tag comme `v4` peut être déplacé vers un autre code ; un SHA de commit ne le peut pas.
+
+**Pourquoi la CI/CD est une surface d'attaque :** le pipeline exécute du code externe (actions,
+paquets npm, images), possède des jetons d'accès et produit ce qui sera déployé. Une action compromise
+peut voler un secret ou modifier une image sans toucher au code du dépôt. D'où les permissions
+minimales, l'épinglage par SHA, les scans et la signature des images.
+
+## Étape 78 : comparaison entre GitHub Actions et Jenkins
+
+| Critère | GitHub Actions | Jenkins |
+|---|---|---|
+| Hébergement | Machines temporaires de GitHub | Serveur à installer et à maintenir |
+| Configuration | YAML | Groovy (`Jenkinsfile`) |
+| Exécution | Quatre contrôles en parallèle | Stages les uns après les autres |
+| Environnement | Neuf à chaque exécution | Conservé entre les builds, à nettoyer |
+| Secrets | `GITHUB_TOKEN` temporaire | Credentials enregistrés dans Jenkins |
+| Registre utilisé | GHCR | Harbor (réseau local) |
+| Point fort | Rien à maintenir, rapide à mettre en place | Accès au réseau privé, contrôle complet |
+
+Dans ce projet, le workflow complet dure environ quatre minutes sur GitHub. La construction des images
+sur la VM locale a été interrompue après plus d'une heure.
+
+## Étapes 79 et 82 : stratégie Git et Conventional Commits
+
+Une branche par activité (`activite-4`, `activite-5`…), avec une sous-branche pour un lot d'étapes
+(`activite-4-etapes-55-69`), puis Pull Request et fusion. Les messages suivent la forme
+`type(portée): description` :
+
+```text
+feat(activite-4): migrations Prisma, tests et pipeline DevSecOps
+fix(ci): publication des images sur GHCR
+```
+
+Types utilisés : `feat` (fonctionnalité), `fix` (correction), `docs`, `ci` et `test`.
+
+## Étape 80 : protection de la branche `main`
+
+Une règle GitHub interdit de pousser directement sur `main` : il faut une Pull Request, et les cinq
+contrôles doivent être verts avant la fusion.
+
+![Contrôles obligatoires sur main](images/etape-80-protection.png)
+
+## Étapes 83 et 84 : versions et releases — étude théorique (non réalisée)
+
+- **Semantic Versioning** : dans `MAJOR.MINOR.PATCH`, MAJOR change en cas de rupture de compatibilité,
+  MINOR pour une fonctionnalité et PATCH pour une correction.
+- **semantic-release** lit les commits depuis la dernière version : `fix` augmente PATCH, `feat`
+  augmente MINOR et `BREAKING CHANGE` augmente MAJOR. Il crée ensuite le tag, le changelog et la
+  release GitHub. Les Conventional Commits sont donc indispensables à son fonctionnement.
+
+## Étape 86 : optimisation des images Docker
+
+Les images frontend Next.js et API Express ont été optimisées avec Node.js 24 Alpine.
+
+Mesures appliquées :
+- Construction multi-stage du frontend.
+- Mise à jour des paquets Alpine.
+- Utilisateurs non-root.
+- Suppression de npm et npx des images finales.
+- Healthchecks Docker.
+- Correction de la dépendance PostCSS.
+
+![Optimisation Docker](images/etape-58-docker.png)
+
+![Validation Docker](images/etape-58-valide.png)
+
+## Étapes 85 et 87 à 89 : optimisation des images — étude théorique (non réalisée)
+
+- **Mesures (85, 87)** : comparer avant et après la taille (`docker image ls`), la durée du build et le
+  nombre de vulnérabilités (Trivy). Un build multi-stage réduit surtout la taille et les
+  vulnérabilités, car les outils de construction restent hors de l'image finale.
+- **BuildKit / Buildx (88)** : construit les stages indépendants en parallèle et réutilise le cache.
+- **Multi-architecture (89)** : `docker buildx build --platform linux/amd64,linux/arm64 --push` publie
+  un seul tag pour deux architectures. Docker choisit la bonne image selon la machine.
+
+## Étapes 90 à 92 : installation et intégration de Harbor dans Jenkins
+
+### 90.1. Présentation de Harbor
+
+Harbor v2.16.0 est déployé sur le serveur `admin-ansible` comme registre privé d'images OCI/Docker. Il permet de centraliser les images produites par le pipeline CI/CD et de contrôler leur distribution.
+
+- Registre : `https://harbor.devsecops.local:8443`
+- Projet : `devsecops`
+- Visibilité : Private
+- Serveur : `admin-ansible` (`192.168.50.88`)
+- Stockage dédié : `/data/harbor`
+
+![Tableau de bord Harbor](images/etape-61-Harbor-dashboard.png)
+
+*Figure 90.1 — Tableau de bord Harbor et projet privé devsecops.*
+
+### 90.2. Installation et configuration HTTPS
+
+Harbor a été installé avec un espace de stockage dédié monté sur `/data/harbor`.
+
+| Service | Port |
+|---|---:|
+| HTTP | 8082 |
+| HTTPS | 8443 |
+
+Une autorité de certification privée (CA) a été créée afin de sécuriser les communications HTTPS.
+
+Emplacements des certificats :
+
+```text
+/data/harbor/certificates/ca/harbor-ca.crt
+/data/harbor/certificates/server/harbor.crt
+```
+
+Le certificat CA public est installé dans la configuration Docker du serveur :
+
+```text
+/etc/docker/certs.d/harbor.devsecops.local:8443/ca.crt
+```
+
+Les vérifications TLS ont confirmé :
+- Validation du certificat serveur : OK.
+- Vérification du nom DNS : OK.
+- Réponse HTTPS : HTTP 200.
+- Résultat de vérification TLS : 0.
+
+![Installation de Harbor](images/etape-61-Harbor-installation.png)
+
+*Figure 90.2 — Installation et configuration de Harbor.*
+
+![Connexion à Harbor](images/etape-61-Harbor-sign-in.png)
+
+*Figure 90.3 — Interface de connexion sécurisée à Harbor.*
+
+### 90.3. Sécurisation du registre et compte robot
+
+Le projet privé `devsecops` a été créé dans Harbor afin de recevoir les images du projet.
+
+Un compte robot dédié à Jenkins a été configuré :
+
+- Nom : `robot$devsecops+jenkins-push`
+- Autorisations : Artifact Create/Read et Repository List/Pull/Push.
+- Utilisation : authentification du pipeline Jenkins auprès du registre.
+
+Dans Jenkins, le secret du compte robot est stocké dans un credential de type Username with password :
+
+| Paramètre | Valeur |
+|---|---|
+| ID | `harbor-robot-devsecops` |
+| Scope | Global |
+| Username | `robot$devsecops+jenkins-push` |
+| Description | Harbor robot - Push DevSecOps images |
+
+Le secret reste stocké dans Jenkins et n'est pas écrit en clair dans le Jenkinsfile.
+
+### 90.4. Vérification de l'intégrité de l'installateur avec Cosign
+
+L'installateur officiel Harbor v2.16.0 a fait l'objet d'une vérification de signature avec Cosign avant son utilisation.
+
+Cette étape contribue à vérifier l'authenticité et l'intégrité de l'artefact téléchargé.
+
+![Vérification Cosign](images/etape-61-cosign.png)
+
+*Figure 90.4 — Vérification de l'installateur Harbor avec Cosign.*
+
+### 90.5. Intégration de Harbor dans le pipeline Jenkins
+
+Une étape `Publish to Harbor` a été intégrée dans le Jenkinsfile.
+
+Elle utilise le credential `harbor-robot-devsecops` pour authentifier Jenkins auprès du registre privé.
+
+Les principales opérations sont :
+
+1. Récupération sécurisée des identifiants avec `withCredentials`.
+2. Authentification Docker avec `docker login` et `--password-stdin`.
+3. Étiquetage des images avec le numéro du build Jenkins.
+4. Publication des images avec `docker push`.
+5. Déconnexion du registre avec `docker logout`.
+
+Depuis l'étape 63, le numéro de build est remplacé par le Git SHA du commit.
+
+Images publiées :
+
+```text
+harbor.devsecops.local:8443/devsecops/devsecops-api:<GIT_SHA>
+harbor.devsecops.local:8443/devsecops/devsecops-portfolio:<GIT_SHA>
+```
+
+Les images correspondent respectivement à l'API et au frontend du projet.
+
+![Publication des images dans Harbor](images/etape-61-publication-Harbor.png)
+
+*Figure 90.5 — Publication des images Docker dans le registre Harbor.*
+![Publication de l'image API dans Harbor](images/etape-61-publication-devesecops-api.png)
+
+*Figure 90.6 — Vérification complémentaire de la publication de l'image API.*
+
+### 90.6. Validation de l'intégration Jenkins–Harbor
+
+Le build Jenkins numéro **13** a terminé avec succès.
+
+Résultats du pipeline :
+
+| Étape | Résultat |
+|---|---|
+| Checkout SCM | SUCCESS |
+| Install API Dependencies | SUCCESS |
+| API Tests | SUCCESS |
+| Install Frontend Dependencies | SUCCESS |
+| Frontend Build | SUCCESS |
+| Build Docker Images | SUCCESS |
+| Prepare Security Reports | SUCCESS |
+| Trivy API Scan | SUCCESS |
+| Trivy Frontend Scan | SUCCESS |
+| Publish to Harbor | SUCCESS |
+| Post Actions | SUCCESS |
+
+La vérification dans l'interface Harbor confirme la présence des deux dépôts dans le projet privé `devsecops` :
+
+| Dépôt | Artefacts |
+|---|---:|
+| `devsecops/devsecops-api` | 1 |
+| `devsecops/devsecops-portfolio` | 1 |
+
+Le projet Harbor affiche une consommation de stockage de **93,46 MiB**.
+
+**Conclusion :** l'intégration Jenkins–Harbor est opérationnelle. Les images de l'API et du frontend sont publiées dans le registre privé à l'issue du pipeline CI/CD.
+
+## Étapes 93 à 95 : Harbor avancé — étude théorique (non réalisée)
+
+- **Scan automatique (93)** : Harbor peut lancer Trivy à chaque push. Il complète le scan du pipeline,
+  car une image déjà publiée peut devenir vulnérable quand une nouvelle CVE est annoncée.
+- **Rétention (94)** : une règle garde par exemple les 10 derniers tags et supprime les autres. Le
+  *garbage collection* libère ensuite l'espace disque.
+
+| Critère (95) | GHCR | Harbor |
+|---|---|---|
+| Hébergement | GitHub | Serveur à administrer |
+| Droits | Liés au dépôt et au compte GitHub | Projets, rôles et robot accounts |
+| Scan et rétention | À ajouter dans la CI | Intégrés |
+| Usage adapté | Projet déjà sur GitHub | Entreprise, réseau privé |
+
+## Étapes 96 et 97 : génération et validation des SBOM avec CycloneDX
+
+### 96.1. Présentation du SBOM
+
+Un SBOM (*Software Bill of Materials*) est un inventaire structuré des composants logiciels utilisés par une application.
+
+Il permet notamment de :
+
+- connaître les dépendances directes et transitives ;
+
+- identifier les versions des composants ;
+
+- faciliter la recherche de composants vulnérables ;
+
+- améliorer la traçabilité de la chaîne d'approvisionnement logicielle ;
+
+- contribuer à l'analyse des licences open source.
+
+CycloneDX est un format standard permettant de représenter ces informations.
+
+### 96.2. Génération des SBOM
+
+Les deux fichiers générés par Trivy sont :
+
+```text
+
+api-sbom.cdx.json
+
+frontend-sbom.cdx.json
+
+```
+
+Le format utilisé est CycloneDX JSON.
+
+### 96.3. Validation des résultats
+
+Les fichiers générés ont été contrôlés. Les résultats obtenus sont :
+
+| Propriété | API | Frontend |
+|---|---:|---:|
+| Format | CycloneDX | CycloneDX |
+| Version de spécification | 1.7 | 1.7 |
+| Nombre de composants | 108 | 50 |
+Le nombre total est de 158 composants, sans déduplication entre les deux applications.
+
+### Première génération des SBOM
+
+Deux inventaires logiciels CycloneDX JSON ont été générés et validés :
+
+- `reports/api-sbom.json`
+- `reports/frontend-sbom.json`
+
+![Génération des SBOM](images/etape-59-SBOM.png)
+
+### 96.4. Captures des résultats
+
+![Génération des SBOM](images/etape-71-SBOM.png)
+
+*Figure 96.1 — Génération des SBOM avec CycloneDX.*
+
+![SBOM de l'API](images/etape-71-api-sbom.png)
+
+*Figure 96.2 — Résultat du SBOM de l'API.*
+
+![SBOM du frontend](images/etape-71-frontend-sbom.png)
+
+*Figure 96.3 — Résultat du SBOM du frontend.*
+
+![Validation des SBOM](images/etape-71.png)
+
+*Figure 96.4 — Vérification des fichiers SBOM générés.*
+
+**Conclusion :** les deux applications disposent d'un inventaire logiciel au format CycloneDX 1.7.
+
+---
+
+## Étapes 99 et 100 : signature des images avec Cosign
+
+Après le scan, le job `images` publie les images sur GHCR avec le SHA du commit comme tag, puis signe
+leur digest. La signature est « sans clé » : GitHub fournit une identité temporaire au workflow, il n'y
+a donc aucune clé privée à stocker.
+
+| Image (tag `1883e97`) | Résultat |
+|---|---|
+| `ghcr.io/ferid-saad/devsecops-api` | signée et vérifiée |
+| `ghcr.io/ferid-saad/devsecops-api-migrate` | signée et vérifiée |
+| `ghcr.io/ferid-saad/devsecops-portfolio` | signée et vérifiée |
+
+Commande de vérification :
+
+```bash
+cosign verify \
+  --certificate-identity https://github.com/ferid-saad/devsecops-portfolio/.github/workflows/ci.yml@refs/heads/activite-5 \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  ghcr.io/ferid-saad/devsecops-api:1883e97
+```
+
+Elle contrôle deux choses : l'image n'a pas été modifiée, et elle vient bien de ce workflow. Le
+workflow lance cette vérification juste après la signature :
+
+![Images signées et vérifiées](images/etape-100-cosign.png)
+
+## Étapes 98 et 101 à 105 : supply chain — étude théorique (non réalisée)
+
+- **SBOM de release (98)** : joindre le SBOM à chaque release permet de savoir, des mois plus tard, si
+  une version livrée contient un composant devenu vulnérable.
+- **Provenance (101, 102)** : une attestation signée indique quel dépôt, quel commit et quel workflow
+  ont produit l'image. L'action `actions/attest-build-provenance` la génère et
+  `gh attestation verify` la contrôle.
+- **in-toto (103)** : format qui décrit et signe chaque étape de fabrication d'un artefact.
+- **SLSA (103)** : niveaux de confiance du build. Le niveau 1 demande une provenance, le niveau 2 une
+  provenance signée par une plateforme hébergée, le niveau 3 un build isolé et difficile à falsifier.
+  Ce projet signe ses images sur une plateforme hébergée mais ne publie pas encore de provenance : il
+  n'atteint donc formellement aucun de ces niveaux. Ajouter l'attestation permettrait de viser le
+  niveau 2.
+- **Refus d'une image non signée (104, 105)** : `cosign verify` renvoie une erreur sans signature
+  valide, ce qui arrête le pipeline avant le déploiement. Dans Kubernetes, une policy Kyverno
+  `verifyImages` applique la même règle à l'entrée du cluster.
+
+## Étape 71 : inventaire des dépendances et audit de sécurité
+
+### 71.1. Objectif
+
+L'inventaire des dépendances permet d'identifier les bibliothèques utilisées par le frontend et l'API, de connaître les versions déclarées dans les fichiers `package.json` et de vérifier les versions verrouillées dans les fichiers `package-lock.json`.
+
+Deux rapports JSON ont été générés à partir des manifestes et des fichiers de verrouillage :
+
+- `frontend-dependencies-clean.json` : inventaire des dépendances directes du frontend.
+- `api-dependencies-clean.json` : inventaire des dépendances directes de l'API.
+
+Chaque entrée contient le nom du paquet, la version déclarée et la version verrouillée.
+
+### 71.2. Inventaire des dépendances du frontend
+
+**Dépendances directes :**
+
+| Dépendance | Version déclarée | Version verrouillée |
+|---|---|---|
+| canvas-confetti | ^1.9.3 | 1.9.4 |
+| lucide-react | ^0.468.0 | 0.468.0 |
+| next | ^15.1.0 | 15.5.31 |
+| react | ^19.0.0 | 19.3.1 |
+| react-dom | ^19.0.0 | 19.3.1 |
+
+**Dépendances de développement :**
+
+| Dépendance | Version déclarée | Version verrouillée |
+|---|---|---|
+| @types/canvas-confetti | ^1.9.0 | 1.9.0 |
+| @types/node | ^22.10.1 | 22.20.5 |
+| @types/react | ^19.0.1 | 19.3.0 |
+| @types/react-dom | ^19.0.1 | 19.3.0 |
+| postcss | ^8.5.18 | 8.5.35 |
+| typescript | ^5.7.2 | 5.9.3 |
+
+### 71.3. Inventaire des dépendances de l'API
+
+| Dépendance | Version déclarée | Version verrouillée |
+|---|---|---|
+| cors | ^2.8.6 | 2.8.6 |
+| express | ^5.3.0 | 5.3.0 |
+| express-rate-limit | ^8.7.6 | 8.7.6 |
+| helmet | ^9.0.0 | 9.0.0 |
+| pg | ^8.23.1 | 8.23.1 |
+| zod | ^4.6.7 | 4.6.7 |
+
+### 71.4. Génération et validation des rapports JSON
+
+Les rapports ont été générés automatiquement avec Node.js à partir de `package.json` et `package-lock.json`.
+
+Résultat de la génération :
+
+| Composant | Dépendances | Dépendances de développement | Versions manquantes |
+|---|---:|---:|---:|
+| Frontend | 5 | 6 | 0 |
+| API | 6 | 0 | 0 |
+
+Les deux fichiers JSON ont été validés avec `JSON.parse()`.
+
+Une vérification complémentaire a confirmé l'absence de chemins locaux Windows dans les rapports.
+
+**Fichiers générés :**
+
+- `frontend-dependencies-clean.json`
+- `api-dependencies-clean.json`
+
+Ces rapports présentent les dépendances directes. Les fichiers `package-lock.json` conservent les informations détaillées nécessaires à la résolution de l'arbre complet des dépendances.
+
+### 71.5. Audit de sécurité des dépendances
+
+Les commandes suivantes ont été utilisées :
+
+```powershell
+npm audit --prefix api
+npm audit
+```
+
+Les deux audits ont retourné :
+
+```text
+found 0 vulnerabilities
+```
+
+Les rapports Trivy précédemment générés indiquaient également zéro vulnérabilité pour l'API et le frontend.
+
+Il faut distinguer les contrôles réalisés :
+
+- **Inventaire des dépendances :** identification des bibliothèques et de leurs versions.
+- **npm audit :** recherche de vulnérabilités connues dans les dépendances npm.
+- **Trivy :** analyse de sécurité complémentaire des composants et artefacts concernés.
+
+Ces outils apportent des contrôles complémentaires dans la chaîne DevSecOps.
+
+### 71.6. Capture de l'inventaire
+
+![Inventaire des dépendances](images/etape-72-inventaire-des-dependances.png)
+
+*Figure 71.1 — Inventaire des dépendances du projet.*
+
+### 71.7. Conclusion
+
+L'inventaire des dépendances directes du frontend et de l'API a été généré et validé. Les versions déclarées ont été comparées aux versions verrouillées.
+
+Les audits npm réalisés n'ont signalé aucune vulnérabilité. Les résultats Trivy précédemment obtenus complètent cette vérification.
+
+## Complément : analyse des licences open source
+
+### Licences 1 — Objectif et méthode
+
+L'analyse des licences open source permet d'identifier les informations de licence déclarées pour les composants logiciels intégrés au frontend et à l'API.
+
+Cette analyse repose sur les deux rapports SBOM au format CycloneDX 1.7 :
+
+- `reports/api-sbom.json`
+- `reports/frontend-sbom.json`
+
+Les métadonnées ont été examinées à partir des propriétés `components` et `licenses` des fichiers JSON.
+
+L'objectif est de dresser un inventaire des licences déclarées et de repérer les composants pour lesquels aucune information de licence exploitable n'est présente dans le SBOM.
+
+### Licences 2 — Résultats de l'API
+
+Le SBOM de l'API contient 108 composants et 112 occurrences de métadonnées de licence.
+
+| Licence | Occurrences |
+|---|---:|
+| MIT | 84 |
+| GPL-2.0-only | 8 |
+| ISC | 6 |
+| GPL-2.0-or-later | 4 |
+| LGPL-2.1-or-later | 3 |
+| Apache-2.0 | 2 |
+| BSD-2-Clause | 2 |
+| BSD-3-Clause | 1 |
+| MPL-2.0 | 1 |
+| Zlib | 1 |
+| **Total** | **112** |
+
+### Licences 3 — Résultats du frontend
+
+Le SBOM du frontend contient 50 composants et 54 occurrences de métadonnées de licence.
+
+| Licence | Occurrences |
+|---|---:|
+| MIT | 21 |
+| Apache-2.0 | 8 |
+| GPL-2.0-only | 8 |
+| GPL-2.0-or-later | 4 |
+| LGPL-2.1-or-later | 3 |
+| ISC | 2 |
+| BSD-2-Clause | 2 |
+| LGPL-3.0-or-later | 2 |
+| BSD-3-Clause | 1 |
+| CC-BY-4.0 | 1 |
+| MPL-2.0 | 1 |
+| Zlib | 1 |
+| **Total** | **54** |
+
+### Licences 4 — Composants sans licence déclarée
+
+L'analyse a identifié deux composants sans métadonnée de licence exploitable dans chaque SBOM.
+
+| SBOM | Composant | Résultat |
+|---|---|---|
+| API | alpine | Licence non déclarée |
+| API | devsecops-api | Licence non déclarée |
+| Frontend | alpine | Licence non déclarée |
+| Frontend | portfolio-ferid-saad-nextjs | Licence non déclarée |
+
+L'absence de métadonnée dans un SBOM ne signifie pas que le composant est dépourvu de licence.
+
+Une vérification complémentaire doit être réalisée à partir des fichiers de licence, des métadonnées des paquets npm et des informations officielles des images de conteneurs concernées.
+
+### Licences 5 — Interprétation des licences
+
+Les résultats font apparaître plusieurs familles de licences :
+
+- **MIT et ISC :** licences permissives autorisant une utilisation et une redistribution sous réserve du respect de leurs conditions.
+- **Apache-2.0 :** licence permissive comprenant notamment des dispositions relatives aux brevets.
+- **BSD-2-Clause et BSD-3-Clause :** licences permissives avec des obligations de conservation des mentions et conditions applicables.
+- **GPL-2.0-only et GPL-2.0-or-later :** licences copyleft dont les obligations doivent être examinées selon les modalités de modification et de redistribution.
+- **LGPL-2.1-or-later et LGPL-3.0-or-later :** licences copyleft avec des dispositions spécifiques, notamment pour les bibliothèques.
+- **MPL-2.0 :** licence copyleft au niveau des fichiers concernés.
+- **Zlib :** licence permissive.
+- **CC-BY-4.0 :** licence nécessitant notamment une attribution appropriée.
+
+La présence d'une licence dans le SBOM ne constitue pas, à elle seule, une preuve de conformité juridique.
+
+### Licences 6 — Limites et recommandations
+
+Cette analyse repose sur les métadonnées présentes dans les SBOM au moment de leur génération.
+
+Elle ne constitue pas un audit juridique exhaustif et ne vérifie pas automatiquement toutes les obligations de redistribution.
+
+Les recommandations sont les suivantes :
+
+1. Vérifier les licences des quatre composants sans métadonnée exploitable.
+2. Examiner les composants déclarant des licences GPL et LGPL.
+3. Conserver les notices de licence et les mentions de copyright requises.
+4. Actualiser les SBOM après toute modification significative des dépendances.
+5. Intégrer progressivement les contrôles de licences dans le pipeline CI/CD.
+
+### Licences 7 — Conclusion
+
+L'analyse automatisée des deux SBOM CycloneDX 1.7 a permis d'identifier 108 composants pour l'API et 50 pour le frontend.
+
+Elle a recensé respectivement 112 et 54 occurrences de métadonnées de licence, ainsi que deux composants sans licence déclarée dans chaque SBOM.
+
+Ces résultats fournissent une première visibilité sur les licences des composants du projet et permettent d'identifier les points nécessitant une vérification complémentaire.
+
+**Bilan de l'activité 5 :** l'intégration de GitHub Actions, la génération des SBOM CycloneDX, l'inventaire des dépendances, les audits npm et l'analyse des métadonnées de licences constituent les éléments documentés de cette activité DevSecOps.
+
+### Licences 8 — Capture d'écran des résultats
+
+![Analyse des licences open source - API et frontend](images/etape-73-analyse-licences.png)
+
+# Activité 6 — Floci, Terraform et Kubernetes
+
+Les étapes marquées « étude théorique » sont expliquées mais n'ont pas été réalisées.
+
+## Étapes 106 et 107 : Floci, un AWS local
+
+Floci est un émulateur AWS open source. Il tourne dans un conteneur sur la VM `admin-ansible` :
+
+```bash
+docker run -d --name floci -p 4566:4566 \
+  -e FLOCI_BASE_URL=http://192.168.50.88:4566 floci/floci
+docker ps --filter name=floci
+```
+
+`FLOCI_BASE_URL` indique l'adresse à renvoyer aux clients. Sans elle, Floci répond `localhost`, une
+adresse inutilisable depuis le poste Windows.
+
+![Floci démarré](images/etape-106-floci.png)
+
+L'AWS CLI utilise un profil dédié avec des identifiants fictifs (`test`) :
+
+```powershell
+aws configure set aws_access_key_id test --profile floci
+aws configure set aws_secret_access_key test --profile floci
+aws configure set region us-east-1 --profile floci
+aws --profile floci --endpoint-url http://192.168.50.88:4566 sts get-caller-identity
+```
+
+## Étapes 108 et 109 : bucket S3, envoi et récupération d'un fichier
+
+```powershell
+$ep = "http://192.168.50.88:4566"
+aws --profile floci --endpoint-url $ep s3 mb s3://demo-portfolio
+aws --profile floci --endpoint-url $ep s3 cp test-s3.txt s3://demo-portfolio/
+aws --profile floci --endpoint-url $ep s3 cp s3://demo-portfolio/test-s3.txt recu.txt
+```
+
+![Envoi et récupération dans S3](images/etape-109-s3.png)
+
+## Étapes 110 à 116 : autres services Floci — étude théorique (non réalisée)
+
+- **SQS (110)** : file d'attente. L'API dépose un message et un autre programme le lit plus tard ; l'API
+  n'attend pas la fin du traitement.
+- **DynamoDB (111)** : base NoSQL clé-valeur, sans serveur à gérer.
+- **Lambda (112)** : fonction exécutée à la demande, sans serveur permanent.
+- **Secrets Manager (113)** : stockage de secrets, lus par l'application au démarrage.
+- **API Express et Floci (114)** : après l'enregistrement d'un message de contact, l'API enverrait une
+  notification dans SQS avec le SDK AWS. Seule l'URL de l'endpoint change entre Floci et le vrai AWS.
+
+```text
+POST /api/contact -> API Express -> PostgreSQL (message)
+                                 -> SQS (notification)
+```
+
+- **Compose et CI (115, 116)** : Floci s'ajoute comme service dans Docker Compose ou comme *service
+  container* dans GitHub Actions, pour tester sans compte AWS.
+
+La file SQS et la table DynamoDB sont créées avec Terraform à l'étape 121.
+
+## Étape 117 : Floci, LocalStack et AWS
+
+| Critère | Floci | LocalStack | AWS |
+|---|---|---|---|
+| Licence | MIT | Compte et jeton obligatoires depuis mars 2026 | Service commercial |
+| Coût | Gratuit | Offre gratuite non commerciale, puis payante | À l'usage |
+| Services | Une partie d'AWS | Selon l'offre choisie | Tous |
+| Fidélité | Émulation, à confirmer sur AWS | Émulation, à confirmer sur AWS | Référence |
+| Usage en CI | Sans jeton | Avec un jeton | Avec des identifiants, facturé |
+
+Source pour LocalStack : https://blog.localstack.cloud/localstack-single-image-next-steps/
+
+## Étape 118 : installation de Terraform
+
+```powershell
+winget install --id Hashicorp.Terraform -e
+terraform version
+```
+
+![Version de Terraform](images/etape-118-terraform-version.png)
+
+## Étapes 119 et 120 : premier projet Terraform
+
+```text
+infra/terraform/
+├── providers.tf   # provider AWS dirigé vers Floci
+├── main.tf        # ressources S3, SQS et DynamoDB
+├── variables.tf   # adresse de Floci, région, projet, environnement
+└── outputs.tf     # noms et URL des ressources créées
+```
+
+Chaque service utilisé a son endpoint dans `providers.tf`. S'il en manque un, la requête part vers le
+vrai AWS.
+
+| Commande | Rôle |
+|---|---|
+| `terraform init` | Télécharge le provider AWS |
+| `terraform fmt` | Met les fichiers en forme |
+| `terraform validate` | Vérifie la cohérence de la configuration |
+| `terraform plan` | Montre les changements prévus, sans rien modifier |
+
+![Initialisation et validation](images/etape-120-plan.png)
+
+## Étapes 121 et 122 : création et vérification des ressources
+
+Extrait de `main.tf` :
+
+```hcl
+resource "aws_sqs_queue" "notifications" {
+  name                      = "${local.prefix}-notifications"
+  message_retention_seconds = 86400 # 1 jour
+}
+```
+
+`terraform apply` crée quatre ressources : un bucket S3, son versionnement, une file SQS et une table
+DynamoDB.
+
+![Résultat de terraform apply](images/etape-121-apply.png)
+
+L'AWS CLI confirme leur présence dans Floci. Le bucket `demo-portfolio` est celui de l'étape 108, créé
+sans Terraform.
+
+![Vérification avec AWS CLI](images/etape-122-verification.png)
+
+## Étape 123 : destruction des ressources
+
+```powershell
+terraform destroy
+aws --profile floci --endpoint-url $ep s3 ls
+```
+
+Les quatre ressources sont supprimées. Le bucket `demo-portfolio` reste présent : Terraform ne détruit que
+les ressources inscrites dans son state.
+
+![Résultat de terraform destroy](images/etape-123-destroy.png)
+
+## Étapes 124 à 133 : Terraform avancé — étude théorique (non réalisée)
+
+- **Modules (124)** : dossier de ressources réutilisable, appelé avec des paramètres différents.
+- **Environnements (125)** : `dev`, `staging` et `prod` ont chacun leurs variables et leur state. La
+  variable `environment` du projet accepte déjà ces trois valeurs et change le nom des ressources.
+- **State (126)** : `terraform.tfstate` relie le code aux ressources réelles. Terraform le compare au
+  code pour calculer le plan. Il peut contenir des secrets : il est donc exclu de Git.
+- **Backend distant et verrouillage (127, 128)** : le state est placé dans un bucket S3 pour être
+  partagé. Un verrou empêche deux `apply` simultanés de le corrompre.
+- **Analyse du code (129, 130)** : Checkov ou Trivy détectent dans le pipeline une mauvaise
+  configuration, comme un bucket public, avant sa création.
+- **Terragrunt (132)** : évite de recopier la même configuration pour chaque environnement.
+
+| Critère (131, 133) | Terraform | OpenTofu | Pulumi |
+|---|---|---|---|
+| Langage | HCL | HCL | TypeScript, Python, Go… |
+| Licence | BUSL | Open source (MPL 2.0) | Open source (Apache 2.0) |
+| Point fort | Le plus répandu | Très proche de Terraform, gouvernance ouverte | Vrai langage de programmation |
+
+## Étapes 134 et 135 : Terraform + Ansible — étude théorique (non réalisée)
+
+```text
+Terraform (crée la machine) -> Ansible (la configure) -> Docker / K3s -> application
+```
+
+Terraform décrit **ce qui existe** (machines, réseaux, buckets) ; Ansible décrit **comment la machine est
+configurée** (paquets, services, fichiers). Le playbook de l'étape 43 couvre la partie Ansible. Tout
+supprimer puis tout reconstruire par script prouve que l'environnement est reproductible.
+
+## Étapes 136 et 137 : cluster K3s
+
+K3s a d'abord été installé sur la VM Ubuntu `admin-ansible` :
+
+![Cluster K3s sur la VM Ubuntu](images/etape-137-cluster.png)
+
+Cette VM s'est révélée trop lente pour l'application : PostgreSQL s'arrêtait pendant son initialisation.
+L'application est donc déployée sur un second cluster K3s, créé avec **k3d** dans Docker Desktop. k3d
+exécute le vrai K3s dans des conteneurs : les manifests et les commandes `kubectl` sont les mêmes.
+
+```powershell
+winget install --id k3d.k3d -e
+k3d cluster create portfolio --image rancher/k3s:v1.36.8-k3s1 --agents 1 -p "80:80@loadbalancer" -p "443:443@loadbalancer"
+kubectl get nodes -o wide
+```
+
+![Cluster K3s créé avec k3d](images/etape-137-cluster-k3d.png)
+
+## Étapes 138 à 142 : namespace, Deployments et Services
+
+```text
+k8s/
+├── 00-namespace.yaml   # namespace portfolio
+├── 10-postgres.yaml    # volume, Deployment et Service de PostgreSQL
+├── 20-api.yaml         # Deployment et Service de l'API
+└── 30-frontend.yaml    # Deployment et Service du frontend
+```
+
+Les images viennent de GHCR et portent le SHA du commit. Un *initContainer* applique les migrations
+Prisma avant le démarrage de l'API. Le mot de passe de la base est généré au déploiement et placé dans
+un Secret : il n'est jamais écrit dans Git.
+
+Le script `scripts/k8s/activite-6.sh` déploie l'application, puis vérifie chaque étape :
+
+```bash
+bash scripts/k8s/activite-6.sh
+```
+
+![Deployments, Pods et Services](images/etape-140-deploiement.png)
+
+## Étape 143 : communication du frontend avec l'API
+
+Le frontend appelle `http://api:4000`. `api` est le nom du Service Kubernetes, que le DNS du cluster
+traduit en adresse IP. Le message envoyé au frontend arrive bien dans PostgreSQL :
+
+![Message relu dans PostgreSQL](images/etape-143-message-en-base.png)
+
+Portfolio ouvert depuis le poste Windows avec
+`kubectl port-forward -n portfolio svc/frontend 3200:80` :
+
+![Portfolio sur K3s](images/etape-143-portfolio-k3s.png)
+
+# Activité 7 — Kubernetes : configuration, disponibilité et sécurité
+
+Les étapes marquées « étude théorique » sont expliquées mais n'ont pas été réalisées. Les autres sont
+exécutées et vérifiées sur le cluster k3d par un seul script :
+
+```bash
+bash scripts/k8s/activite-7.sh
+```
+
+## Étapes 144 à 146 : cluster automatisé — étude théorique (non réalisée)
+
+Un rôle Ansible installerait K3s (téléchargement, service, droits du kubeconfig) et Vagrant créerait la VM
+avant de lancer ce rôle. `vagrant destroy` puis `vagrant up` prouveraient que le cluster est
+reproductible. Vagrant n'a pas pu être utilisé dans la VM (voir les étapes 44 et 45). Avec k3d, le même
+principe tient en deux commandes : `k3d cluster delete portfolio`, puis `k3d cluster create portfolio`.
+
+## Étapes 147 à 150 : configuration et persistance
+
+| Ressource | Contenu | Utilisée par |
+|---|---|---|
+| ConfigMap `api-config` | `NODE_ENV`, `PORT` | API |
+| ConfigMap `frontend-config` | `API_URL` | Frontend |
+| Secret `portfolio-db` | Identifiants et URL de PostgreSQL | API et PostgreSQL |
+| PersistentVolumeClaim `postgres-data` | Données de PostgreSQL (1 Gi) | PostgreSQL |
+
+Test de persistance (150) : un message est enregistré, le Pod PostgreSQL est supprimé, puis le message est
+relu dans le nouveau Pod. Les deux messages envoyés sont toujours présents.
+
+## Étapes 151 et 152 : Ingress
+
+`k8s/40-ingress.yaml` dirige `portfolio.local` vers le frontend et `portfolio.local/api` vers l'API.
+L'Ingress Controller est Traefik, fourni avec K3s.
+
+![Ingress portfolio.local](images/etape-152-ingress.png)
+
+Pour l'ouvrir dans un navigateur, ajouter `127.0.0.1 portfolio.local` au fichier `hosts` du poste.
+
+## Étapes 153 à 155 : HTTPS avec cert-manager
+
+`k8s/tls/certificat.yaml` crée une autorité de certification locale, puis un certificat pour
+`portfolio.local`. cert-manager le renouvelle automatiquement avant son expiration.
+
+![Certificats et accès HTTPS](images/etape-155-https.png)
+
+Le code `0` signifie que le certificat est reconnu valide quand on fournit notre autorité à `curl`. Un
+navigateur affiche un avertissement, car il ne connaît pas cette autorité locale.
+
+## Étapes 156 à 160 : santé et montée en charge
+
+| Élément | Configuration | Rôle |
+|---|---|---|
+| `startupProbe` | `/api/health`, 5 minutes au plus | Laisse le temps de démarrer |
+| `readinessProbe` | `/api/health` toutes les 10 s | Retire du trafic un Pod qui n'est pas prêt |
+| `livenessProbe` | `/api/health` toutes les 20 s | Redémarre un conteneur bloqué |
+| `requests` | 50m CPU, 64 Mi | Ressources réservées |
+| `limits` | 500m CPU, 256 Mi | Maximum autorisé |
+
+Le HorizontalPodAutoscaler ajoute des réplicas de l'API, jusqu'à 3, quand l'usage moyen du processeur
+dépasse 70 % des `requests` :
+
+![HorizontalPodAutoscaler](images/etape-160-hpa.png)
+
+## Étapes 161 à 164 : RBAC
+
+Le ServiceAccount `portfolio-app` n'a qu'un droit : lire la ConfigMap `api-config`.
+
+![Test des permissions](images/etape-164-rbac.png)
+
+Lire les Secrets et supprimer des Pods lui sont refusés.
+
+## Étapes 165 et 166 : conteneurs sans privilèges
+
+```yaml
+securityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+# pour chaque conteneur
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+```
+
+Le namespace applique le profil `restricted`, le plus strict. Le profil `baseline` bloque seulement les
+réglages dangereux, comme `privileged`. Le Pod privilégié de test est refusé, avec la liste des règles
+qu'il ne respecte pas :
+
+![Pod refusé par le profil restricted](images/etape-166-pod-security.png)
+
+## Étapes 167 à 169 : NetworkPolicies
+
+Tout le trafic entrant est interdit par défaut. Seuls ces flux sont autorisés :
+
+```text
+Traefik -> frontend -> API -> PostgreSQL
+Traefik -> API
+```
+
+Le frontend joint l'API, alors que le Pod `intrus`, placé dans le même namespace, est rejeté :
+
+![Pod non autorisé rejeté](images/etape-169-networkpolicy.png)
+
+## Étape 170 : Cilium — étude théorique (non réalisée)
+
+Cilium remplace le réseau du cluster et utilise eBPF, qui exécute des programmes dans le noyau Linux. Il
+permet des règles plus fines, par exemple autoriser `GET /api/projects` mais pas `POST`. Hubble affiche les
+flux réseau acceptés et refusés.
+
+## Étapes 171 à 176 : Kyverno
+
+| Policy | Règle |
+|---|---|
+| `interdire-tag-latest` | Version d'image précise obligatoire |
+| `interdire-conteneurs-privilegies` | `privileged: true` interdit |
+| `imposer-run-as-non-root` | `runAsNonRoot: true` obligatoire |
+| `imposer-ressources` | `requests` et `limits` obligatoires |
+
+Elles utilisent le type `ValidatingPolicy`, qui remplace l'ancien `ClusterPolicy` dans les versions
+récentes de Kyverno. Le Deployment de test enfreint les quatre règles et il est refusé :
+
+![Deployment refusé par Kyverno](images/etape-176-kyverno.png)
+
+## Étape 177 : OPA Gatekeeper — étude théorique (non réalisée)
+
+| Critère | Kyverno | OPA Gatekeeper |
+|---|---|---|
+| Langage des règles | YAML et expressions CEL | Principalement Rego |
+| Prise en main | Plus simple pour un habitué de Kubernetes | Rego est à apprendre |
+| Au-delà de la validation | Modifie et génère des ressources, vérifie les signatures | Surtout validation et modification |
+| Usage hors de Kubernetes | Limité | OPA sert aussi à des API et à Terraform |
+
+## Étapes 178 à 184 : gestion des secrets — étude théorique (non réalisée)
+
+- **Vault (178, 179)** stocke les secrets de façon centralisée, chiffrée et avec un journal des accès.
+- **External Secrets Operator (180 à 182)** copie un secret de Vault, ou de Secrets Manager dans Floci,
+  vers un Secret Kubernetes, et le met à jour régulièrement.
+- **Sealed Secrets (183)** chiffre un secret pour pouvoir le mettre dans Git. Seul le cluster possède la
+  clé de déchiffrement.
+- **Rotation (184)** : une variable d'environnement n'est lue qu'au démarrage. Après la rotation du mot de
+  passe, il faut donc redémarrer les Pods.
+
+Dans ce projet, le Secret est généré au déploiement. Il n'est pas dans Git, mais sa rotation est manuelle.
+
+## Étapes 185 à 189 : scan du cluster et détection — étude théorique (non réalisée)
+
+- **Trivy Operator et Kubescape (185 à 187)** analysent en continu les images et la configuration des
+  ressources présentes dans le cluster.
+- **Falco (188, 189)** surveille les appels système pendant l'exécution et signale par exemple un shell
+  ouvert dans un conteneur ou la lecture de `/etc/shadow`.
+
+Ces outils se complètent : Trivy et Kyverno agissent **avant** l'exécution, Falco **pendant**.
 
 ## 👤 Auteur
 

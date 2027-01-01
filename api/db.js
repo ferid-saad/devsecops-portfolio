@@ -1,4 +1,4 @@
-﻿const { Pool } = require("pg");
+const { Pool } = require("pg");
 
 if (!process.env.DATABASE_URL) {
   throw new Error("La variable DATABASE_URL est absente");
@@ -15,19 +15,18 @@ pool.on("error", (err) => {
   console.error("Erreur inattendue du pool PostgreSQL :", err.message);
 });
 
-async function initDatabase() {
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS contacts (
-      id BIGSERIAL PRIMARY KEY,
-      name VARCHAR(100) NOT NULL,
-      email VARCHAR(254) NOT NULL,
-      subject VARCHAR(150),
-      message VARCHAR(2000) NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    );
-  `);
+// Étape 55 : les tables sont créées par les migrations Prisma, plus par l'API.
+// Au démarrage, on vérifie seulement que la table attendue existe.
+async function checkDatabase() {
+  const { rows } = await pool.query("SELECT to_regclass('contacts') AS nom");
 
-  console.log("Table contacts verifiee avec succes");
+  if (!rows[0].nom) {
+    throw new Error(
+      "table contacts absente, exécuter les migrations (npm run migrate)"
+    );
+  }
+
+  console.log("Base de données prête");
 }
 
-module.exports = { pool, initDatabase };
+module.exports = { pool, checkDatabase };

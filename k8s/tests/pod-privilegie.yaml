@@ -1,0 +1,13 @@
+# Étape 166 : refusé par le profil restricted
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-privilegie
+  namespace: portfolio
+spec:
+  containers:
+    - name: test
+      image: busybox:1.37
+      command: [sleep, "60"]
+      securityContext:
+        privileged: true

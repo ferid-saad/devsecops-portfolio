@@ -27,3 +27,22 @@ next-env.d.ts
 # OS
 .DS_Store
 Thumbs.db
+
+# Harbor local secrets - never commit
+/harbor.txt
+
+# Rapports produits par les pipelines
+/reports/*-ci.json
+/reports/dependency-check*
+
+# Sauvegardes locales du README
+/README-backup-*.md
+/Readme-backup-*.md
+/Readme-before-*.md
+/Readme-preview-*.md
+/README-steps-*.md
+
+# Terraform : état et plugins locaux (l'état peut contenir des secrets)
+.terraform/
+*.tfstate
+*.tfstate.*

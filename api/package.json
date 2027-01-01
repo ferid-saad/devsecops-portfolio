@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node --test"
+    "test": "node --test \"validation/*.test.js\" \"test/*.test.js\"",
+    "migrate": "prisma migrate deploy",
+    "test:integration": "node --test test-integration/chain.test.js"
   },
   "engines": {
     "node": ">=20"
@@ -18,5 +20,12 @@
     "helmet": "^9.0.0",
     "pg": "^8.23.1",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "prisma": "^7.10.1"
+  },
+  "overrides": {
+    "effect": "^3.22.1",
+    "mysql2": "^3.24.7"
   }
 }

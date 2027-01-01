@@ -1,0 +1,16 @@
+// Étape 55 : modèle de la base, source des migrations Prisma.
+// L'API continue d'exécuter ses requêtes avec « pg » : Prisma ne gère ici que le schéma.
+datasource db {
+  provider = "postgresql"
+}
+
+model Contact {
+  id        BigInt   @id @default(autoincrement())
+  name      String   @db.VarChar(100)
+  email     String   @db.VarChar(254)
+  subject   String?  @db.VarChar(150)
+  message   String   @db.VarChar(2000)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("contacts")
+}

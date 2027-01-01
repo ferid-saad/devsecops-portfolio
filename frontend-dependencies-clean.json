@@ -1,0 +1,65 @@
+{
+  "component": "Frontend",
+  "packageName": "portfolio-ferid-saad-nextjs",
+  "declaredVersion": "1.0.0",
+  "generatedAt": "2026-12-29T12:16:41.268Z",
+  "dependencies": [
+    {
+      "name": "canvas-confetti",
+      "declaredVersion": "^1.9.3",
+      "lockedVersion": "1.9.4"
+    },
+    {
+      "name": "lucide-react",
+      "declaredVersion": "^0.468.0",
+      "lockedVersion": "0.468.0"
+    },
+    {
+      "name": "next",
+      "declaredVersion": "^15.1.0",
+      "lockedVersion": "15.5.31"
+    },
+    {
+      "name": "react",
+      "declaredVersion": "^19.0.0",
+      "lockedVersion": "19.3.1"
+    },
+    {
+      "name": "react-dom",
+      "declaredVersion": "^19.0.0",
+      "lockedVersion": "19.3.1"
+    }
+  ],
+  "devDependencies": [
+    {
+      "name": "@types/canvas-confetti",
+      "declaredVersion": "^1.9.0",
+      "lockedVersion": "1.9.0"
+    },
+    {
+      "name": "@types/node",
+      "declaredVersion": "^22.10.1",
+      "lockedVersion": "22.20.5"
+    },
+    {
+      "name": "@types/react",
+      "declaredVersion": "^19.0.1",
+      "lockedVersion": "19.3.0"
+    },
+    {
+      "name": "@types/react-dom",
+      "declaredVersion": "^19.0.1",
+      "lockedVersion": "19.3.0"
+    },
+    {
+      "name": "postcss",
+      "declaredVersion": "^8.5.18",
+      "lockedVersion": "8.5.35"
+    },
+    {
+      "name": "typescript",
+      "declaredVersion": "^5.7.2",
+      "lockedVersion": "5.9.3"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+# Étape 173 : pas de conteneur privilégié
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: interdire-conteneurs-privilegies
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: [portfolio, demo-kyverno]
+    resourceRules:
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [deployments]
+  variables:
+    - name: conteneurs
+      expression: >-
+        object.spec.template.spec.containers +
+        object.spec.template.spec.?initContainers.orValue([])
+  validations:
+    - message: "Les conteneurs privilégiés sont interdits."
+      expression: >-
+        variables.conteneurs.all(c, !c.?securityContext.?privileged.orValue(false))
