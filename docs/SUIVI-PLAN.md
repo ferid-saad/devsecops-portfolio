@@ -55,10 +55,11 @@
 | 7 | 144 à 146, 170, 177 à 189 | Ansible, Cilium, Gatekeeper, Vault, Falco | Théorie |
 | 8 | 190 à 202 | Helm, Kustomize, images du registre | Fait |
 | 8 | 203 et 204 | Vérification des signatures par Kyverno | Théorie |
-| 8 | 205 à 207, 209, 211, 212, 214, 215 | Argo CD, trois environnements | Fait |
-| 8 | 208, 210, 213, 219 à 225, 234 à 237, 240, 242 | Nouvelle version, promotion, supervision, SLO, k6 | À valider |
-| 8 | 216 à 218, 226 à 233, 238, 239, 241 | Jenkins GitOps, traces, logs, ZAP | À faire |
+| 8 | 205 à 215 | Argo CD, trois environnements, promotion | Fait |
+| 8 | 216, 217 | Pipeline jusqu'au dépôt GitOps | Partiel : promotion par script, dans GitHub Actions et non Jenkins |
+| 8 | 218 à 225, 234 à 237, 240 à 242 | Migrations, supervision, SLO, k6 | Fait |
+| 8 | 226 à 233, 238, 239 | Traces, logs, OWASP ZAP | Théorie |
 | 9 | 243 à 268 | Argo Rollouts, CloudNativePG, Velero, Keycloak, Istio, runners | À faire |
 | 10 | 269 à 311 | GitLab CI, Flux, Crossplane, kro, Backstage, DORA, FinOps, Chaos Mesh | À faire |
 
-Les branches `activite-8` à `activite-10` pointent pour l'instant sur le même commit que `activite-4`.
+Les branches `activite-9` et `activite-10` pointent pour l'instant sur le même commit que `activite-4`.

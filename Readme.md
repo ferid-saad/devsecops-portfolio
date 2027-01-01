@@ -2334,6 +2334,105 @@ qui a été signée avec Cosign à l'étape 99 :
 
 ![Même empreinte dans les trois environnements](images/etape-214-digest.png)
 
+![Interface d'Argo CD](images/etape-215-argocd.png)
+
+## Étapes 208, 210 et 213 : livraison et promotion d'une version
+
+Une livraison est un commit dans le dépôt GitOps. Le script `promouvoir.sh` vérifie que l'image existe, change
+son tag dans l'environnement demandé, puis pousse le commit :
+
+```bash
+bash promouvoir.sh dev 83e2b17
+```
+
+La version `83e2b17` ajoute les métriques de l'API et corrige le style du site. Elle est d'abord déployée en
+DEV :
+
+![Nouvelle version en DEV](images/etape-210-dev-nouvelle-version.png)
+
+Puis le même tag est promu en STAGING et en PRODUCTION :
+
+![Même version dans les trois environnements](images/etape-213-promotion.png)
+
+![Portfolio en production](images/etape-213-portfolio-production.png)
+
+## Étapes 216 et 217 : pipeline jusqu'au dépôt GitOps
+
+Le workflow GitHub Actions teste, scanne, construit, génère le SBOM, signe et publie les images. La mise à
+jour du dépôt GitOps reste volontairement manuelle avec `promouvoir.sh`. Pour l'automatiser, le pipeline
+aurait besoin d'un jeton limité à ce seul dépôt. Une fois le commit poussé, Argo CD déploie sans autre action.
+
+## Étape 218 : migrations à la livraison
+
+Dans les environnements GitOps, un *initContainer* applique les migrations Prisma avant chaque démarrage de
+l'API. À l'activité 9, elles sont exécutées une seule fois par un Job (`k8s/rollouts/migration.yaml`).
+Un hook Argo CD `PreSync` lancerait ce Job automatiquement avant chaque synchronisation.
+
+## Étapes 219 à 223 : Prometheus, Grafana et métriques de l'API
+
+```bash
+bash scripts/k8s/activite-8-monitoring.sh
+```
+
+Le chart `kube-prometheus-stack` installe Prometheus et Grafana. L'API expose `/metrics` avec `prom-client` :
+nombre de requêtes, codes de réponse et durée, par route. Cette adresse n'est pas publiée par l'Ingress. Un
+`ServiceMonitor` demande à Prometheus de la lire toutes les 15 secondes.
+
+![API surveillée par Prometheus](images/etape-223-metriques.png)
+
+## Étape 224 : tableau de bord
+
+Le tableau de bord est versionné dans `k8s/monitoring/dashboard.yaml`. Il affiche la disponibilité, les
+requêtes, les erreurs, la latence, les Pods disponibles, le processeur, la mémoire et les redémarrages.
+
+![Tableau de bord Grafana](images/etape-224-grafana.png)
+
+## Étape 225 : suppression d'un Pod
+
+Kubernetes recrée aussitôt le Pod supprimé. La disponibilité reste à 100 %, car le second réplica de STAGING
+continue de répondre :
+
+![Pod recréé](images/etape-225-pod-recree.png)
+
+## Étapes 226 à 233 : traces et logs — étude théorique (non réalisée)
+
+- **OpenTelemetry (226, 227)** instrumente le frontend et l'API pour enregistrer chaque étape d'une requête.
+- **Correlation ID (228)** : le frontend crée un identifiant, l'envoie dans un en-tête et l'API l'écrit dans
+  ses logs. On retrouve ainsi tous les messages d'une même requête.
+- **Tempo (229, 230)** stocke les traces et montre le temps passé dans Next.js, Express et PostgreSQL.
+- **Loki (231, 232)** centralise les logs de tous les Pods, même après leur suppression.
+- **Corrélation (233)** : Grafana permet de passer d'un pic d'erreurs (métrique) à la requête concernée
+  (trace), puis à son message d'erreur (log).
+
+## Étapes 234 à 237 : SLI, SLO et alerte
+
+| Terme | Définition | Dans ce projet |
+|---|---|---|
+| SLI | Mesure réelle | Part des requêtes sans erreur 5xx sur 5 minutes |
+| SLO | Objectif interne | 99 % |
+| SLA | Engagement contractuel envers un client | Aucun |
+
+`k8s/monitoring/regles.yaml` définit deux alertes : `ApiSloNonRespecte`, sous 99 % pendant 2 minutes, et
+`ApiIndisponible`, sans aucun Pod disponible pendant 1 minute. Elles renvoient vers le
+[runbook](docs/runbooks/api-slo.md).
+
+## Étapes 238 et 239 : OWASP ZAP — étude théorique (non réalisée)
+
+Le DAST teste l'application en cours d'exécution, de l'extérieur, comme le ferait un attaquant. Il complète
+Semgrep et CodeQL, qui lisent le code. Un scan de base signale par exemple des en-têtes de sécurité absents.
+
+## Étapes 240 à 242 : test de charge k6
+
+`tests/k6/api.js` simule 10 utilisateurs sur STAGING pendant 70 secondes. Le test échoue si l'un des seuils est
+dépassé :
+
+| Seuil | Résultat |
+|---|---|
+| Moins de 1 % d'erreurs | 0 % sur 3 402 requêtes |
+| 95 % des réponses en moins de 500 ms | 6,29 ms |
+
+![Résultat du test k6](images/etape-240-k6.png)
+
 ## 👤 Auteur
 
 **Ferid Saad**
