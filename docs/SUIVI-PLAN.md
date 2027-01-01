@@ -49,7 +49,8 @@
 | Activité | Étapes | Sujet | État |
 |---|---|---|---|
 | 6 | 106 à 109, 117 à 123 | Floci, S3, premier projet Terraform | Fait |
-| 6 | 124 à 132 | Terraform avancé : modules, environnements, state distant, verrou, Trivy IaC, OpenTofu, Terragrunt | À valider |
+| 6 | 124 à 129, 131, 132 | Terraform avancé : modules, environnements, state distant, verrou, Trivy IaC, OpenTofu, Terragrunt | Fait |
+| 6 | 130 | Pipeline échoué sur une mauvaise configuration | À valider |
 | 6 | 110 à 116, 133 à 135 | Autres services, Pulumi, Terraform + Ansible | Théorie |
 | 6 | 136 à 143 | Déploiement sur K3s (VM, puis k3d) | Fait |
 | 7 | 147 à 169, 171 à 176 | Configuration, HTTPS, sondes, HPA, RBAC, réseau, Kyverno | Fait |

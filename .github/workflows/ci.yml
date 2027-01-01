@@ -72,6 +72,11 @@ jobs:
             --config p/javascript --config p/typescript --config p/owasp-top-ten \
             --metrics=off --severity ERROR --error \
             app components lib api
+      # Étape 129 : mauvaises configurations Terraform
+      - name: Trivy IaC
+        run: |
+          docker run --rm -v "$PWD/infra:/infra:ro" "$TRIVY_IMAGE" config \
+            --severity HIGH,CRITICAL --exit-code 1 /infra/terraform-avance
 
   dependencies:
     runs-on: ubuntu-latest
