@@ -37,8 +37,8 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "pieces_jointes" {
 resource "aws_s3_bucket_public_access_block" "pieces_jointes" {
   bucket = aws_s3_bucket.pieces_jointes.id
 
-  block_public_acls       = true
-  block_public_policy     = true
+  block_public_acls       = false
+  block_public_policy     = false
   ignore_public_acls      = true
   restrict_public_buckets = true
 }
