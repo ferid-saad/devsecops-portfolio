@@ -34,7 +34,7 @@
 | 75 | Dependabot | À faire |
 | 76 à 79, 82 | Permissions, SHA, comparaison, stratégie Git, commits | Fait |
 | 80 | Protection de `main` | Fait |
-| 81 | Pull Request bloquée | À faire |
+| 81 | Pull Request bloquée | Fait |
 | 83 et 84 | Versions, semantic-release | Théorie |
 | 86 | Images multi-stage | Fait |
 | 85, 87 à 89 | Mesures, Buildx, multi-architecture | Théorie |
@@ -49,8 +49,7 @@
 | Activité | Étapes | Sujet | État |
 |---|---|---|---|
 | 6 | 106 à 109, 117 à 123 | Floci, S3, premier projet Terraform | Fait |
-| 6 | 124 à 129, 131, 132 | Terraform avancé : modules, environnements, state distant, verrou, Trivy IaC, OpenTofu, Terragrunt | Fait |
-| 6 | 130 | Pipeline échoué sur une mauvaise configuration | À valider |
+| 6 | 124 à 132 | Terraform avancé : modules, environnements, state distant, verrou, Trivy IaC, OpenTofu, Terragrunt | Fait |
 | 6 | 110 à 116, 133 à 135 | Autres services, Pulumi, Terraform + Ansible | Théorie |
 | 6 | 136 à 143 | Déploiement sur K3s (VM, puis k3d) | Fait |
 | 7 | 147 à 169, 171 à 176 | Configuration, HTTPS, sondes, HPA, RBAC, réseau, Kyverno | Fait |

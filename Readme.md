@@ -1219,7 +1219,7 @@ Fichier : `.github/workflows/ci.yml`, lancé à chaque push et Pull Request sur 
 |---|---|---|---|
 | `tests` | 70 | Tests de l'API et du frontend | un test échoue |
 | `secrets` | 71 | Gitleaks sur tout l'historique Git | un secret est trouvé |
-| `sast` | 71 | Semgrep | une alerte de niveau ERROR est trouvée |
+| `sast` | 71, 129 | Semgrep, Trivy sur le code Terraform | une alerte ERROR, HIGH ou CRITICAL est trouvée |
 | `dependencies` | 71 | `npm audit` | une vulnérabilité critique est trouvée |
 | `images` | 72, 73 | Construction, test d'intégration, SBOM, scan Trivy | une vulnérabilité HIGH ou CRITICAL est trouvée |
 
@@ -1309,6 +1309,15 @@ Une règle GitHub interdit de pousser directement sur `main` : il faut une Pull 
 contrôles doivent être verts avant la fusion.
 
 ![Contrôles obligatoires sur main](images/etape-80-protection.png)
+
+## Étape 81 : Pull Request bloquée
+
+Une Pull Request de démonstration ouvre volontairement un bucket S3 au public. Le contrôle `sast` échoue, donc
+GitHub interdit la fusion dans `main` :
+
+![Pull Request bloquée](images/etape-81-pr-bloquee.png)
+
+Le détail de l'erreur est montré à l'étape 130. La Pull Request a été fermée sans être fusionnée.
 
 ## Étapes 83 et 84 : versions et releases — étude théorique (non réalisée)
 
