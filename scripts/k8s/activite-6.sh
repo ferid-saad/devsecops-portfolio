@@ -15,6 +15,8 @@ titre "Étapes 139 à 142 : Deployments et Services"
 montrer kubectl get deploy,pods,svc,pvc -n "$NS"
 
 titre "Étape 143 : communication frontend -> API par le Service"
+# Sans readinessProbe (ajoutée à l'étape 157), le Pod est déclaré prêt avant l'API
+attendre kubectl exec -n "$NS" deploy/frontend -- wget -qO- http://api:4000/api/health
 montrer kubectl exec -n "$NS" deploy/frontend -- wget -qO- http://api:4000/api/health
 
 kubectl port-forward -n "$NS" svc/frontend 3200:80 > /dev/null &

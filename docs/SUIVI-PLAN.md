@@ -1,6 +1,6 @@
 # Suivi du plan DevSecOps Portfolio (étapes 1 à 311)
 
-État au 30/12/2026, d'après le contenu du dépôt.
+État au 01/01/2027, d'après le contenu du dépôt.
 **Fait** : présent dans le dépôt. **À valider** : code prêt, à exécuter sur ta machine et à capturer. **Théorie** : expliqué dans le README, non réalisé. **À faire** : rien dans le dépôt.
 
 ## Activités 1 à 3
@@ -33,7 +33,8 @@
 | 70 à 74 | GitHub Actions, scans, Trivy, CodeQL | Fait |
 | 75 | Dependabot | À faire |
 | 76 à 79, 82 | Permissions, SHA, comparaison, stratégie Git, commits | Fait |
-| 80 et 81 | Protection de `main`, Pull Request bloquée | À faire |
+| 80 | Protection de `main` | Fait |
+| 81 | Pull Request bloquée | À faire |
 | 83 et 84 | Versions, semantic-release | Théorie |
 | 86 | Images multi-stage | Fait |
 | 85, 87 à 89 | Mesures, Buildx, multi-architecture | Théorie |
@@ -49,7 +50,7 @@
 |---|---|---|---|
 | 6 | 106 à 109, 117 à 123 | Floci, S3, premier projet Terraform | Fait |
 | 6 | 110 à 116, 124 à 135 | Autres services, Terraform avancé, Terraform + Ansible | Théorie |
-| 6 | 136 à 143 | Déploiement sur K3s | À faire |
+| 6 | 136 à 143 | Déploiement sur K3s (VM, puis k3d) | Fait |
 | 7 | 144 à 189 | Kubernetes : Ansible, HTTPS, RBAC, réseau, Kyverno, Vault, Falco | À faire |
 | 8 | 190 à 242 | Helm, Kustomize, Argo CD, monitoring, traces, logs, ZAP, k6 | À faire |
 | 9 | 243 à 268 | Argo Rollouts, CloudNativePG, Velero, Keycloak, Istio, runners | À faire |

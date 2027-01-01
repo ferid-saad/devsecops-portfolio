@@ -51,6 +51,8 @@ trap diagnostic ERR
 
 creer_secret() {
   local mdp
+  # Sur un cluster permanent, on garde le Secret existant
+  if kubectl get secret portfolio-db -n "$NS" > /dev/null 2>&1; then return 0; fi
   mdp="$(openssl rand -hex 16)"
   kubectl create secret generic portfolio-db -n "$NS" \
     --from-literal=POSTGRES_DB=portfolio \
@@ -64,7 +66,7 @@ deployer() {
   creer_secret
   kubectl apply -f k8s/
   for app in postgres api frontend; do
-    kubectl rollout status "deploy/$app" -n "$NS" --timeout=5m
+    kubectl rollout status "deploy/$app" -n "$NS" --timeout=15m
   done
 }
 

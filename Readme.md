@@ -1303,6 +1303,13 @@ fix(ci): publication des images sur GHCR
 
 Types utilisés : `feat` (fonctionnalité), `fix` (correction), `docs`, `ci` et `test`.
 
+## Étape 80 : protection de la branche `main`
+
+Une règle GitHub interdit de pousser directement sur `main` : il faut une Pull Request, et les cinq
+contrôles doivent être verts avant la fusion.
+
+![Contrôles obligatoires sur main](images/etape-80-protection.png)
+
 ## Étapes 83 et 84 : versions et releases — étude théorique (non réalisée)
 
 - **Semantic Versioning** : dans `MAJOR.MINOR.PATCH`, MAJOR change en cas de rupture de compatibilité,
@@ -1997,6 +2004,58 @@ Terraform (crée la machine) -> Ansible (la configure) -> Docker / K3s -> applic
 Terraform décrit **ce qui existe** (machines, réseaux, buckets) ; Ansible décrit **comment la machine est
 configurée** (paquets, services, fichiers). Le playbook de l'étape 43 couvre la partie Ansible. Tout
 supprimer puis tout reconstruire par script prouve que l'environnement est reproductible.
+
+## Étapes 136 et 137 : cluster K3s
+
+K3s a d'abord été installé sur la VM Ubuntu `admin-ansible` :
+
+![Cluster K3s sur la VM Ubuntu](images/etape-137-cluster.png)
+
+Cette VM s'est révélée trop lente pour l'application : PostgreSQL s'arrêtait pendant son initialisation.
+L'application est donc déployée sur un second cluster K3s, créé avec **k3d** dans Docker Desktop. k3d
+exécute le vrai K3s dans des conteneurs : les manifests et les commandes `kubectl` sont les mêmes.
+
+```powershell
+winget install --id k3d.k3d -e
+k3d cluster create portfolio --image rancher/k3s:v1.36.8-k3s1 --agents 1 -p "80:80@loadbalancer" -p "443:443@loadbalancer"
+kubectl get nodes -o wide
+```
+
+![Cluster K3s créé avec k3d](images/etape-137-cluster-k3d.png)
+
+## Étapes 138 à 142 : namespace, Deployments et Services
+
+```text
+k8s/
+├── 00-namespace.yaml   # namespace portfolio
+├── 10-postgres.yaml    # volume, Deployment et Service de PostgreSQL
+├── 20-api.yaml         # Deployment et Service de l'API
+└── 30-frontend.yaml    # Deployment et Service du frontend
+```
+
+Les images viennent de GHCR et portent le SHA du commit. Un *initContainer* applique les migrations
+Prisma avant le démarrage de l'API. Le mot de passe de la base est généré au déploiement et placé dans
+un Secret : il n'est jamais écrit dans Git.
+
+Le script `scripts/k8s/activite-6.sh` déploie l'application, puis vérifie chaque étape :
+
+```bash
+bash scripts/k8s/activite-6.sh
+```
+
+![Deployments, Pods et Services](images/etape-140-deploiement.png)
+
+## Étape 143 : communication du frontend avec l'API
+
+Le frontend appelle `http://api:4000`. `api` est le nom du Service Kubernetes, que le DNS du cluster
+traduit en adresse IP. Le message envoyé au frontend arrive bien dans PostgreSQL :
+
+![Message relu dans PostgreSQL](images/etape-143-message-en-base.png)
+
+Portfolio ouvert depuis le poste Windows avec
+`kubectl port-forward -n portfolio svc/frontend 3200:80` :
+
+![Portfolio sur K3s](images/etape-143-portfolio-k3s.png)
 
 ## 👤 Auteur
 
