@@ -1,0 +1,31 @@
+# Étape 218 : les migrations sont exécutées une seule fois par un Job, avant la livraison
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migration
+  namespace: portfolio-rollouts
+spec:
+  backoffLimit: 10
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: ghcr.io/ferid-saad/devsecops-api-migrate:83e2b17
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: portfolio-db, key: DATABASE_URL }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: "1", memory: 512Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]

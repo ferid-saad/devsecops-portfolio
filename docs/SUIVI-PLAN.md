@@ -59,7 +59,7 @@
 | 8 | 216, 217 | Pipeline jusqu'au dépôt GitOps | Partiel : promotion par script, dans GitHub Actions et non Jenkins |
 | 8 | 218 à 225, 234 à 237, 240 à 242 | Migrations, supervision, SLO, k6 | Fait |
 | 8 | 226 à 233, 238, 239 | Traces, logs, OWASP ZAP | Théorie |
-| 9 | 243 à 268 | Argo Rollouts, CloudNativePG, Velero, Keycloak, Istio, runners | À faire |
+| 9 | 243 à 247 | Argo Rollouts : Blue/Green, Canary, retour arrière automatique | Fait |
+| 9 | 266 | OIDC | Partiel : signature Cosign, sans fournisseur cloud |
+| 9 | 248 à 265, 267, 268 | OpenFeature, CloudNativePG, Velero, Keycloak, Istio, runners | Théorie |
 | 10 | 269 à 311 | GitLab CI, Flux, Crossplane, kro, Backstage, DORA, FinOps, Chaos Mesh | À faire |
-
-Les branches `activite-9` et `activite-10` pointent pour l'instant sur le même commit que `activite-4`.

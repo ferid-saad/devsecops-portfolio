@@ -2433,6 +2433,156 @@ dépassé :
 
 ![Résultat du test k6](images/etape-240-k6.png)
 
+# Activité 9 : livraison progressive, données, identité et réseau
+
+La démonstration est regroupée dans un script, qui utilise l'espace `portfolio-rollouts` :
+
+```bash
+bash scripts/k8s/activite-9-rollouts.sh
+```
+
+## Étape 243 : Argo Rollouts
+
+Argo Rollouts ajoute à Kubernetes une ressource `Rollout`. Elle remplace le `Deployment` et gère les livraisons
+Blue/Green et Canary. La base est migrée par un Job avant le démarrage de l'API.
+
+![Installation d'Argo Rollouts](images/etape-243-argo-rollouts.png)
+
+## Étape 244 : Blue/Green
+
+Les deux versions complètes tournent en même temps. Les visiteurs utilisent `api-active`, pendant que la
+nouvelle version est vérifiée sur `api-preview`. Après validation, tout le trafic bascule d'un seul coup.
+
+Seule la nouvelle version possède la page `/metrics` : le script s'en sert pour prouver la bascule.
+
+![Bascule Blue/Green](images/etape-244-blue-green.png)
+
+## Étapes 245 et 246 : Canary
+
+La nouvelle version reçoit le trafic par paliers : 10 %, 25 %, 50 %, puis 100 %. Le trafic est réparti selon le
+nombre de Pods. Avec 10 réplicas, le palier de 25 % est donc arrondi à 3 Pods.
+
+![Progression Canary](images/etape-246-canary.png)
+
+| | Blue/Green | Canary |
+|---|---|---|
+| Bascule | En une fois | Progressive |
+| Utilisateurs touchés par une erreur | Tous, après la bascule | Une partie |
+| Pods nécessaires | Le double | Presque le même nombre |
+| Retour arrière | Immédiat, tant que l'ancienne version tourne | Arrêt de la progression |
+
+## Étape 247 : retour arrière automatique
+
+Pendant la progression, Prometheus mesure toutes les 15 secondes le taux d'erreurs 5xx de la nouvelle version.
+Deux mesures à 5 % d'erreurs ou plus annulent la livraison (`k8s/rollouts/analyse.yaml`).
+
+La version défectueuse est simulée : `/api/skills` répond 500, mais `/api/health` reste correct. Les sondes de
+Kubernetes ne voient donc pas le problème. L'analyse Prometheus le détecte et annule la livraison, alors que
+3 Pods sur 10 étaient touchés :
+
+![Retour arrière automatique](images/etape-247-rollback.png)
+
+L'état `Degraded` signale que la livraison demandée a échoué. Les 10 Pods de la version stable continuent de
+servir l'application.
+
+## Étape 248 : Feature Flags — étude théorique (non réalisée)
+
+Un *feature flag* active une fonctionnalité sans redéployer l'application. OpenFeature fournit une interface
+commune : le code ne dépend pas du fournisseur choisi. Exemple pour le formulaire de contact :
+
+```js
+if (await client.getBooleanValue('formulaire-contact', false)) {
+  // afficher le formulaire
+}
+```
+
+Un flag sépare la livraison du code de son activation. Il faut le supprimer lorsqu'il ne sert plus.
+
+## Étapes 249 à 252 : CloudNativePG — étude théorique (non réalisée)
+
+CloudNativePG est un opérateur Kubernetes spécialisé dans PostgreSQL.
+
+| | Deployment PostgreSQL (ce projet) | CloudNativePG |
+|---|---|---|
+| Instances | 1 | 1 primaire et des réplicas |
+| Panne du primaire | Attente du redémarrage du Pod | Bascule automatique vers un réplica |
+| Sauvegarde | À écrire soi-même | Planifiée vers un stockage S3 |
+| Restauration à une date précise | Non | Oui, avec les journaux WAL |
+| Mise en place | Simple | Opérateur à installer |
+
+La sauvegarde vers Floci utiliserait un bucket S3, comme celui créé avec Terraform à l'activité 6.
+
+## Étapes 253 à 256 : Velero — étude théorique (non réalisée)
+
+Velero sauvegarde les ressources Kubernetes et les volumes dans un bucket S3 :
+
+```bash
+velero backup create portfolio --include-namespaces portfolio
+kubectl delete namespace portfolio
+velero restore create --from-backup portfolio
+```
+
+Argo CD recrée l'application depuis Git, mais pas les données. Velero complète donc GitOps en sauvegardant aussi
+les volumes. Une sauvegarde n'est fiable que si sa restauration a été testée.
+
+## Étapes 257 à 261 : Keycloak — étude théorique (non réalisée)
+
+Keycloak centralise les comptes et la connexion. L'application ne voit jamais le mot de passe :
+
+1. Le portfolio redirige l'utilisateur vers Keycloak.
+2. Après la connexion, Keycloak renvoie un code, échangé contre un jeton JWT signé.
+3. Le frontend envoie ce jeton à l'API.
+4. L'API vérifie la signature, l'expiration et le rôle.
+
+| Rôle | Droits prévus |
+|---|---|
+| `user` | Lire le portfolio, envoyer un message |
+| `developer` | Consulter les métriques |
+| `admin` | Lire les messages de contact |
+
+L'API doit répondre **401** sans jeton valide et **403** si le rôle est insuffisant.
+
+## Étapes 262 à 265 : Service Mesh — étude théorique (non réalisée)
+
+Un *service mesh* ajoute un proxy au réseau de l'application, sans modifier son code.
+
+| | Istio | Linkerd |
+|---|---|---|
+| Fonctions | Très nombreuses | Essentielles |
+| Ressources | Plus importantes | Plus légères |
+| Apprentissage | Plus long | Plus simple |
+
+Avec **mTLS**, le frontend et l'API prouvent chacun leur identité et chiffrent leurs échanges. En mode `STRICT`,
+une connexion non chiffrée est refusée. Le mesh répartit aussi les requêtes selon un pourcentage exact, sans
+dépendre du nombre de Pods comme dans la démonstration Canary ci-dessus.
+
+Dans ce projet, les NetworkPolicy de l'activité 7 limitent déjà qui peut contacter l'API et la base, mais
+elles ne chiffrent pas le trafic.
+
+## Étapes 266 à 268 : identité des pipelines
+
+**OIDC (266)** remplace un secret permanent par un jeton temporaire, émis pour chaque exécution. Le projet
+l'utilise déjà : Cosign signe les images avec l'identité du workflow GitHub, sans clé privée à conserver. Pour
+un fournisseur cloud, AWS échangerait ce même jeton contre des droits temporaires. Cette partie n'est pas
+réalisée, car Floci est un émulateur local.
+
+**Runners dans Kubernetes (267, 268) — étude théorique (non réalisée)** : Actions Runner Controller crée un
+Pod par job, puis le supprime. Les règles à appliquer sont :
+
+- un namespace réservé aux runners ;
+- un ServiceAccount sans droit sur les autres namespaces ;
+- des runners éphémères, pour ne rien conserver entre deux jobs ;
+- aucun runner personnel sur un dépôt public, car une Pull Request externe pourrait y exécuter du code.
+
+Le moindre privilège est déjà appliqué aux workflows : lecture seule par défaut, et droits de publication
+accordés uniquement au job `images`.
+
+## Limite du laboratoire
+
+Le PC dispose de 16 Go de mémoire. Avec tous les outils actifs, le cluster ne répondait plus correctement.
+`scripts/k8s/economie.sh pause` arrête les composants non utilisés sans rien supprimer, et
+`economie.sh reprise` relance Argo CD, qui rétablit DEV et PRODUCTION depuis Git.
+
 ## 👤 Auteur
 
 **Ferid Saad**

@@ -5,6 +5,23 @@ set -Eeuo pipefail
 NS=portfolio
 RESUME="${GITHUB_STEP_SUMMARY:-/dev/null}"
 
+# Réessaie les commandes kubectl coupées par un problème de réseau ou un cluster surchargé
+kubectl() {
+  local entree="" erreurs code
+  if [[ " $* " == *" -f - "* ]]; then entree="$(cat)"; fi
+  erreurs="$(mktemp)"
+  for _ in 1 2 3 4 5; do
+    code=0
+    command kubectl "$@" <<< "$entree" 2> "$erreurs" || code=$?
+    if [[ "$code" == 0 ]] || ! grep -qE 'Unable to connect to the server|TLS handshake timeout|error dialing backend' "$erreurs"; then break; fi
+    echo "Connexion interrompue, nouvel essai dans 10 secondes" >&2
+    sleep 10
+  done
+  cat "$erreurs" >&2
+  rm -f "$erreurs"
+  return "$code"
+}
+
 titre() {
   printf '\n===== %s =====\n' "$1"
   printf '\n## %s\n' "$1" >> "$RESUME"
