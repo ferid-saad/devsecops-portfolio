@@ -92,3 +92,13 @@ lire_messages() {
   kubectl exec -n "$NS" deploy/postgres -- sh -c \
     'psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT id, name, subject FROM contacts;"'
 }
+
+# Interroge Prometheus depuis son Pod
+prometheus() {
+  kubectl exec -n monitoring prometheus-monitoring-kube-prometheus-prometheus-0 -c prometheus -- \
+    promtool query instant http://localhost:9090 "$1"
+}
+# Garde seulement la valeur du premier résultat
+valeur() {
+  prometheus "$1" | sed -n 's/.*=> \([^ ]*\) @.*/\1/p' | sed -n 1p
+}

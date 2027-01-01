@@ -49,7 +49,8 @@
 | Activité | Étapes | Sujet | État |
 |---|---|---|---|
 | 6 | 106 à 109, 117 à 123 | Floci, S3, premier projet Terraform | Fait |
-| 6 | 110 à 116, 124 à 135 | Autres services, Terraform avancé, Terraform + Ansible | Théorie |
+| 6 | 124 à 132 | Terraform avancé : modules, environnements, state distant, verrou, Trivy IaC, OpenTofu, Terragrunt | À valider |
+| 6 | 110 à 116, 133 à 135 | Autres services, Pulumi, Terraform + Ansible | Théorie |
 | 6 | 136 à 143 | Déploiement sur K3s (VM, puis k3d) | Fait |
 | 7 | 147 à 169, 171 à 176 | Configuration, HTTPS, sondes, HPA, RBAC, réseau, Kyverno | Fait |
 | 7 | 144 à 146, 170, 177 à 189 | Ansible, Cilium, Gatekeeper, Vault, Falco | Théorie |
@@ -62,4 +63,9 @@
 | 9 | 243 à 247 | Argo Rollouts : Blue/Green, Canary, retour arrière automatique | Fait |
 | 9 | 266 | OIDC | Partiel : signature Cosign, sans fournisseur cloud |
 | 9 | 248 à 265, 267, 268 | OpenFeature, CloudNativePG, Velero, Keycloak, Istio, runners | Théorie |
-| 10 | 269 à 311 | GitLab CI, Flux, Crossplane, kro, Backstage, DORA, FinOps, Chaos Mesh | À faire |
+| 10 | 293 à 295, 297, 299, 303, 305, 307 à 311 | Couches, DORA, FinOps, pannes, incident et post-mortem | Fait |
+| 10 | 300, 301 | Optimisation des ressources | À valider |
+| 10 | 306 | Détection des pannes | Partiel : sans Loki ni Tempo |
+| 10 | 288, 289 | Backstage et catalogue | À faire |
+| 10 | 290 à 292, 296 | Software Template, Golden Path, IDP, tableau de bord DORA | À faire |
+| 10 | 269 à 287, 298, 302, 304 | GitLab CI, Flux, multi-cluster, Crossplane, kro, OpenCost, Chaos Mesh | Théorie |

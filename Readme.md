@@ -1976,20 +1976,96 @@ les ressources inscrites dans son state.
 
 ![Résultat de terraform destroy](images/etape-123-destroy.png)
 
-## Étapes 124 à 133 : Terraform avancé — étude théorique (non réalisée)
+## Étapes 124 à 133 : Terraform avancé
 
-- **Modules (124)** : dossier de ressources réutilisable, appelé avec des paramètres différents.
-- **Environnements (125)** : `dev`, `staging` et `prod` ont chacun leurs variables et leur state. La
-  variable `environment` du projet accepte déjà ces trois valeurs et change le nom des ressources.
-- **State (126)** : `terraform.tfstate` relie le code aux ressources réelles. Terraform le compare au
-  code pour calculer le plan. Il peut contenir des secrets : il est donc exclu de Git.
-- **Backend distant et verrouillage (127, 128)** : le state est placé dans un bucket S3 pour être
-  partagé. Un verrou empêche deux `apply` simultanés de le corrompre.
-- **Analyse du code (129, 130)** : Checkov ou Trivy détectent dans le pipeline une mauvaise
-  configuration, comme un bucket public, avant sa création.
-- **Terragrunt (132)** : évite de recopier la même configuration pour chaque environnement.
+Toute la partie 124 à 132 s'exécute avec un seul script, sur Floci dans Docker Desktop :
 
-| Critère (131, 133) | Terraform | OpenTofu | Pulumi |
+```bash
+bash scripts/terraform-avance.sh
+```
+
+```text
+infra/
+├── terraform/                 # premier projet (étapes 119 à 123)
+├── terraform-avance/
+│   ├── main.tf                # appelle le module
+│   ├── backend.tf             # state distant et verrouillage
+│   ├── environnements/        # dev.tfvars, staging.tfvars, prod.tfvars
+│   └── modules/portfolio/     # bucket S3, file SQS, table DynamoDB
+└── terragrunt/
+    ├── racine.hcl             # partie commune
+    └── dev/ staging/ prod/    # valeurs propres à chaque environnement
+```
+
+### Étapes 124 et 125 : module et environnements
+
+Le module `portfolio` est écrit une fois, puis utilisé par les trois environnements. Seules les valeurs
+changent :
+
+| | dev | staging | prod |
+|---|---|---|---|
+| Versionnement du bucket | Non | Oui | Oui |
+| Conservation des notifications | 1 jour | 4 jours | 14 jours |
+
+![Trois environnements créés](images/etape-125-environnements.png)
+
+### Étapes 126 et 127 : state distant
+
+`terraform.tfstate` relie le code aux ressources réelles. Terraform le compare au code pour calculer le plan.
+Il peut contenir des secrets : il n'est donc jamais envoyé dans Git.
+
+Il est stocké dans le bucket S3 `portfolio-terraform-state` de Floci, avec un fichier par environnement. Une
+erreur en DEV ne peut pas toucher PROD. Le versionnement du bucket permet de restaurer un ancien state.
+
+### Étape 128 : verrouillage
+
+Avec `use_lockfile = true`, Terraform crée un fichier `.tflock` dans S3 pendant chaque opération. Une deuxième
+exécution simultanée est refusée, ce qui évite de corrompre le state :
+
+![Deuxième exécution bloquée](images/etape-128-verrou.png)
+
+### Étapes 129 et 130 : analyse du code dans le pipeline
+
+Le job `sast` de GitHub Actions analyse `infra/terraform-avance` avec Trivy. Les problèmes `HIGH` et `CRITICAL`
+bloquent le pipeline. Une seule règle est ignorée, avec sa justification dans le code : l'utilisation d'une clé
+KMS personnelle.
+
+Pour tester ce contrôle, une Pull Request autorise volontairement l'accès public au bucket. Trivy la refuse avec
+les règles `AWS-0086` et `AWS-0087` :
+
+![Pipeline échoué](images/etape-130-pipeline-echoue.png)
+
+### Étape 131 : OpenTofu
+
+Le même code fonctionne sans modification avec OpenTofu. Il suffit de remplacer la commande `terraform` par
+`tofu`.
+
+![Infrastructure créée avec OpenTofu](images/etape-131-opentofu.png)
+
+### Étape 132 : Terragrunt
+
+Terragrunt évite de répéter la configuration. `racine.hcl` contient la partie commune, et le nom du dossier
+donne l'environnement. Une seule commande déploie les trois :
+
+```bash
+terragrunt run --all -- apply
+```
+
+![Trois environnements avec Terragrunt](images/etape-132-terragrunt.png)
+
+### Étape 133 : Pulumi — étude théorique (non réalisée)
+
+Pulumi décrit l'infrastructure avec un langage de programmation. Exemple en TypeScript :
+
+```ts
+import * as aws from '@pulumi/aws';
+
+for (const env of ['dev', 'staging', 'prod']) {
+  new aws.s3.Bucket(`portfolio-${env}`);
+}
+```
+
+| Critère | Terraform | OpenTofu | Pulumi |
 |---|---|---|---|
 | Langage | HCL | HCL | TypeScript, Python, Go… |
 | Licence | BUSL | Open source (MPL 2.0) | Open source (Apache 2.0) |
@@ -2582,6 +2658,198 @@ accordés uniquement au job `images`.
 Le PC dispose de 16 Go de mémoire. Avec tous les outils actifs, le cluster ne répondait plus correctement.
 `scripts/k8s/economie.sh pause` arrête les composants non utilisés sans rien supprimer, et
 `economie.sh reprise` relance Argo CD, qui rétablit DEV et PRODUCTION depuis Git.
+
+# Activité 10 : plateforme, FinOps et gestion d'incident
+
+Les étapes marquées « étude théorique » sont expliquées mais n'ont pas été réalisées.
+
+## Étapes 269 et 270 : GitLab CI/CD — étude théorique (non réalisée)
+
+Une partie du pipeline, écrite pour GitLab dans `.gitlab-ci.yml` :
+
+```yaml
+stages: [test, scan]
+
+tests:
+  stage: test
+  image: node:24-alpine
+  script: [npm ci, npm test]
+
+secrets:
+  stage: scan
+  image:
+    name: zricethezav/gitleaks:v8.30.1
+    entrypoint: [""]
+  script: [gitleaks git . --redact]
+```
+
+| | Jenkins | GitHub Actions | GitLab CI/CD |
+|---|---|---|---|
+| Configuration | `Jenkinsfile` (Groovy) | YAML dans `.github/workflows` | `.gitlab-ci.yml` |
+| Runners | Agents à gérer soi-même | Fournis, ou personnels | Fournis, ou personnels |
+| Secrets | Credentials Jenkins | Secrets du dépôt, OIDC | Variables protégées, OIDC |
+| Sécurité | Dépend des plugins installés | Permissions par job | Permissions par projet, scans intégrés |
+| Maintenance | Serveur et plugins à mettre à jour | Aucune | Aucune sur gitlab.com |
+| Intégration Git | Par plugin et webhook | Native avec GitHub | Native avec GitLab |
+
+## Étapes 271 à 273 : Flux CD — étude théorique (non réalisée)
+
+Flux surveille aussi un dépôt Git et synchronise le cluster. Il pourrait lire le même dépôt
+`devsecops-portfolio-gitops`, car il sait appliquer un dossier Kustomize.
+
+| | Argo CD (ce projet) | Flux CD |
+|---|---|---|
+| Interface web | Oui, intégrée | Non, ligne de commande |
+| Organisation | Une ressource `Application` par déploiement | Plusieurs contrôleurs spécialisés |
+| Ressources consommées | Plus élevées | Plus faibles |
+| Point fort | Visualiser l'état des applications | Léger, entièrement géré par Git |
+
+Il ne faut pas laisser les deux outils gérer les mêmes ressources : ils annuleraient leurs changements.
+
+## Étapes 274 à 277 : plusieurs clusters — étude théorique (non réalisée)
+
+Un second cluster serait créé avec `k3d cluster create`, puis ajouté à Argo CD. Le PC de 16 Go ne permet pas de
+faire tourner deux clusters complets.
+
+| | ApplicationSet | Karmada |
+|---|---|---|
+| Rôle | Crée une application Argo CD par cluster | Répartit une application entre plusieurs clusters |
+| Panne d'un cluster | Pas de bascule automatique | Peut déplacer les réplicas vers un autre cluster |
+| Complexité | Faible, déjà utilisé ici pour trois environnements | Élevée, avec son propre plan de contrôle |
+
+## Étapes 278 à 284 : Crossplane — étude théorique (non réalisée)
+
+Crossplane crée l'infrastructure depuis Kubernetes. La plateforme définit une ressource simple, et le développeur
+donne seulement quelques valeurs :
+
+```yaml
+apiVersion: plateforme.example.org/v1alpha1
+kind: WebApplication
+metadata:
+  name: portfolio
+spec:
+  frontend: ghcr.io/ferid-saad/devsecops-portfolio:83e2b17
+  api: ghcr.io/ferid-saad/devsecops-api:83e2b17
+  environment: dev
+  replicas: 1
+```
+
+- La **XRD** définit les champs acceptés par `WebApplication`.
+- La **Composition** décrit ce qui est créé : Namespace, Deployments, Services, Ingress, ConfigMap et base.
+
+| | Terraform | Crossplane |
+|---|---|---|
+| Exécution | À la demande, avec `apply` | En continu, dans le cluster |
+| État | Fichier `terraform.tfstate` | Ressources Kubernetes |
+| Modification manuelle | Vue au prochain `plan` | Corrigée automatiquement |
+| Prérequis | Un exécutable | Un cluster Kubernetes |
+
+## Étapes 285 à 287 : kro — étude théorique (non réalisée)
+
+kro regroupe plusieurs ressources Kubernetes en une seule, décrite dans un `ResourceGraphDefinition`. Il déduit
+l'ordre de création à partir des liens entre les ressources.
+
+| | Helm | Kustomize | Crossplane | kro |
+|---|---|---|---|---|
+| Principe | Modèles et valeurs | Base et modifications | Infrastructure et API sur mesure | API sur mesure |
+| Exécution | Sur le poste ou par Argo CD | Sur le poste ou par Argo CD | Dans le cluster | Dans le cluster |
+| Ressources cloud | Non | Non | Oui | Avec un autre opérateur |
+| Usage conseillé | Distribuer une application | Adapter par environnement | Offrir de l'infrastructure en libre-service | Simplifier un groupe de ressources |
+
+Ce projet utilise Helm et Kustomize (activité 8).
+
+## Étapes 293 et 294 : architecture en couches
+
+```text
+Applications     Next.js, API Express, PostgreSQL
+      ^
+Platform         GitHub Actions, GHCR, Argo CD, Argo Rollouts, Kyverno, Prometheus, Grafana
+      ^
+Infrastructure   Docker, K3s (k3d), Traefik, cert-manager, Terraform, Floci, Ansible
+```
+
+Chaque couche utilise seulement les services de la couche inférieure. Un développeur modifie l'application sans
+avoir à connaître les détails du cluster.
+
+## Étape 295 : métriques DORA
+
+`scripts/dora.sh` les calcule depuis l'historique du dépôt GitOps :
+
+![Livraisons enregistrées dans Git](images/etape-295-dora.png)
+
+| Métrique | Question | Résultat |
+|---|---|---|
+| Deployment Frequency | À quelle fréquence livre-t-on ? | 1 livraison en production, 3 au total |
+| Lead Time for Changes | Combien de temps entre le commit et la production ? | 13 minutes |
+| Change Failure Rate | Quelle part des livraisons échoue ? | 0 sur 3 |
+| Mean Time to Recovery | Combien de temps pour rétablir le service ? | 224 secondes, lors de la panne simulée |
+
+Ces chiffres portent sur une seule journée. Ils montrent la méthode, mais ne permettent pas encore de juger les
+performances du projet.
+
+## Étapes 297, 299 et 300 : FinOps
+
+`scripts/k8s/activite-10-finops.sh` compare les ressources demandées au maximum consommé sur 24 heures, test de
+charge compris :
+
+![Ressources demandées et consommées](images/etape-297-finops.png)
+
+Le CPU est surdimensionné partout, ainsi que la mémoire du frontend. La mémoire de l'API est au contraire trop
+juste : 59 Mi utilisés pour 64 Mi demandés.
+
+| Conteneur | CPU avant | CPU après | RAM avant | RAM après |
+|---|---|---|---|---|
+| api | 50m | 25m | 64Mi | 96Mi |
+| frontend | 50m | 25m | 128Mi | 96Mi |
+| postgres | 50m | 25m | 64Mi | 64Mi |
+
+Le conteneur `migrate` demande 128 Mi au démarrage. Kubernetes réserve cette valeur pour tout le Pod de l'API :
+augmenter sa mémoire à 96 Mi ne réserve donc rien de plus.
+
+## Étape 301 : effet sur les coûts
+
+Sur un cloud, le coût des nœuds dépend surtout des ressources réservées. Pour STAGING, avec deux réplicas :
+
+| | Avant | Après | Différence |
+|---|---|---|---|
+| CPU réservé | 250m | 125m | −50 % |
+| Mémoire réservée | 576 Mi | 512 Mi | −11 % |
+
+L'économie n'est réelle que si elle permet d'utiliser moins de nœuds ou des nœuds plus petits. **OpenCost (298)**,
+non installé, convertirait ces ressources en coût par application.
+
+## Étapes 302 à 306 : Chaos Engineering
+
+Chaos Mesh (302) et la latence réseau (304) n'ont pas été réalisés. Les deux autres pannes ont été provoquées avec
+`kubectl` :
+
+| Panne | Réaction observée |
+|---|---|
+| Suppression d'un Pod (303, voir étape 225) | Pod recréé, disponibilité de 100 % |
+| Arrêt complet de l'API (305) | Alerte `ApiIndisponible`, puis retour à la normale |
+
+![Indisponibilité détectée](images/etape-305-indisponibilite.png)
+
+Prometheus et ses alertes ont identifié chaque panne (306). Loki et Tempo ne sont pas installés : les logs sont lus
+avec `kubectl logs`.
+
+## Étapes 307 à 311 : gestion d'incident
+
+```bash
+bash scripts/k8s/economie.sh pause
+bash scripts/k8s/activite-10-incident.sh
+```
+
+Une version défectueuse est livrée sur STAGING. L'alerte se déclenche après 196 secondes :
+
+![Alerte active](images/etape-308-alerte.png)
+
+Le [runbook](docs/runbooks/api-slo.md) conduit aux logs, qui donnent la cause. Le retour arrière rétablit ensuite
+le service :
+
+![Retour arrière et chronologie](images/etape-310-rollback.png)
+
+L'analyse complète est dans le [post-mortem](docs/post-mortems/2027-01-01-api-staging.md).
 
 ## 👤 Auteur
 
