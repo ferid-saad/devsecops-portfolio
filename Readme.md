@@ -2300,6 +2300,40 @@ Une policy Kyverno de type `ImageValidatingPolicy` vérifierait la signature Cos
 Une image non signée, ou signée par un autre workflow, serait refusée. Dans ce projet, la signature est
 vérifiée par le workflow GitHub Actions juste après la publication (étape 100).
 
+## Étapes 205 à 207 : GitOps avec Argo CD
+
+```bash
+bash scripts/k8s/activite-8-argocd.sh
+```
+
+Le dépôt [devsecops-portfolio-gitops](https://github.com/ferid-saad/devsecops-portfolio-gitops) décrit
+l'état souhaité du cluster. Argo CD le lit et applique les changements : personne ne déploie à la main.
+
+![Applications Argo CD](images/etape-207-applications.png)
+
+## Étape 209 : self-healing
+
+On passe le frontend de DEV à 4 réplicas avec `kubectl scale`. Argo CD constate l'écart avec Git et rétablit
+la valeur d'origine :
+
+![Retour automatique à la valeur de Git](images/etape-209-self-healing.png)
+
+## Étapes 211 à 215 : trois environnements
+
+Un `ApplicationSet` génère une application Argo CD par environnement :
+
+| Environnement | Namespace | Réplicas frontend et API |
+|---|---|---|
+| dev | `gitops-dev` | 1 |
+| staging | `gitops-staging` | 2 |
+| production | `gitops-production` | 3 |
+
+Une version est promue de DEV vers STAGING, puis PRODUCTION, en recopiant son tag avec `promouvoir.sh`.
+L'image n'est jamais reconstruite. Les trois environnements utilisent la même empreinte `c9d32376…`, celle
+qui a été signée avec Cosign à l'étape 99 :
+
+![Même empreinte dans les trois environnements](images/etape-214-digest.png)
+
 ## 👤 Auteur
 
 **Ferid Saad**

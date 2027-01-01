@@ -1,0 +1,36 @@
+# Étapes 219 et 220 : réglages du chart kube-prometheus-stack pour un petit cluster K3s
+prometheus:
+  prometheusSpec:
+    retention: 2d
+    # Prend en compte nos ServiceMonitor et nos règles d'alerte
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests: { cpu: 100m, memory: 400Mi }
+
+grafana:
+  admin:
+    existingSecret: grafana-admin
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hosts: [grafana.local]
+
+# Les alertes sont consultées dans Prometheus et Grafana
+alertmanager:
+  enabled: false
+
+# K3s regroupe ces composants dans un seul processus : ils n'ont pas de métriques séparées
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
+kubeEtcd:
+  enabled: false
+
+# Nécessaire quand les nœuds sont des conteneurs (k3d)
+prometheus-node-exporter:
+  hostRootFsMount:
+    enabled: false

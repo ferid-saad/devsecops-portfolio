@@ -1,0 +1,39 @@
+# Étapes 234 à 236 : SLI, SLO et alertes
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: portfolio-slo
+  namespace: monitoring
+spec:
+  groups:
+    - name: portfolio-slo
+      interval: 30s
+      rules:
+        # SLI : part des requêtes qui ne se terminent pas par une erreur 5xx
+        - record: portfolio:api_disponibilite:ratio5m
+          expr: |
+            1 - (
+              sum by (namespace) (rate(http_request_duration_seconds_count{status=~"5.."}[5m]))
+              or
+              0 * sum by (namespace) (rate(http_request_duration_seconds_count[5m]))
+            )
+            / sum by (namespace) (rate(http_request_duration_seconds_count[5m]))
+
+        # SLO : disponibilité supérieure ou égale à 99 %
+        - alert: ApiSloNonRespecte
+          expr: portfolio:api_disponibilite:ratio5m < 0.99
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Disponibilité de l'API sous 99 % dans {{ $labels.namespace }}"
+            runbook_url: https://github.com/ferid-saad/devsecops-portfolio/blob/main/docs/runbooks/api-slo.md
+
+        - alert: ApiIndisponible
+          expr: kube_deployment_status_replicas_available{namespace=~"gitops-.*", deployment="api"} == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Aucun Pod API disponible dans {{ $labels.namespace }}"
+            runbook_url: https://github.com/ferid-saad/devsecops-portfolio/blob/main/docs/runbooks/api-slo.md

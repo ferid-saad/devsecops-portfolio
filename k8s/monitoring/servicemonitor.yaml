@@ -1,0 +1,16 @@
+# Étape 223 : Prometheus lit /metrics sur tous les Pods de l'API
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: portfolio-api
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames: [gitops-dev, gitops-staging, gitops-production]
+  selector:
+    matchLabels:
+      app: api
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
