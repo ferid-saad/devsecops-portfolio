@@ -2101,6 +2101,8 @@ Pour l'ouvrir dans un navigateur, ajouter `127.0.0.1 portfolio.local` au fichier
 
 ![Certificats et accès HTTPS](images/etape-155-https.png)
 
+![Portfolio en HTTPS dans le navigateur](images/etape-155-navigateur.png)
+
 Le code `0` signifie que le certificat est reconnu valide quand on fournit notre autorité à `curl`. Un
 navigateur affiche un avertissement, car il ne connaît pas cette autorité locale.
 
@@ -2209,6 +2211,94 @@ Dans ce projet, le Secret est généré au déploiement. Il n'est pas dans Git, 
   ouvert dans un conteneur ou la lecture de `/etc/shadow`.
 
 Ces outils se complètent : Trivy et Kyverno agissent **avant** l'exécution, Falco **pendant**.
+
+# Activité 8 — Helm, GitOps et observabilité
+
+## Étapes 190 à 192 : Helm Chart
+
+```text
+charts/portfolio/
+├── Chart.yaml
+├── values.yaml         # images, tags, réplicas, ressources, Ingress
+├── values-scale.yaml   # davantage de réplicas
+└── templates/          # frontend, API, PostgreSQL, ConfigMaps, Ingress
+```
+
+Les templates remplacent les valeurs fixes des manifests par des variables, par exemple
+`{{ .Values.api.replicas }}`. Le mot de passe de la base n'est pas dans le chart : il vient d'un Secret
+créé avant l'installation.
+
+![Résultat de helm lint](images/etape-191-helm-lint.png)
+
+## Étape 193 : installation
+
+```bash
+helm install portfolio charts/portfolio -n portfolio-helm --wait
+```
+
+![Résultat de helm install](images/etape-193-helm-install.png)
+
+## Étape 194 : mise à jour
+
+```bash
+helm upgrade portfolio charts/portfolio -n portfolio-helm -f charts/portfolio/values-scale.yaml --wait
+```
+
+Le frontend passe à 3 réplicas et l'API à 2 :
+
+![Résultat de helm upgrade](images/etape-194-helm-upgrade.png)
+
+## Étape 195 : retour en arrière
+
+`helm rollback portfolio 1` rétablit la première version. L'historique garde les trois opérations :
+
+![Résultat de helm rollback](images/etape-195-helm-rollback.png)
+
+## Étapes 196 à 198 : Kustomize
+
+```text
+kustomize/
+├── base/               # ressources communes
+└── overlays/
+    ├── dev/            # 1 réplica
+    ├── staging/        # 2 réplicas
+    └── prod/           # 3 réplicas
+```
+
+Chaque overlay change le namespace, les réplicas, l'adresse de l'Ingress et `API_URL`. PostgreSQL garde
+toujours un seul réplica.
+
+![Différences entre les environnements](images/etape-198-environnements.png)
+
+## Étape 199 : déploiement de DEV
+
+```bash
+kubectl apply -k kustomize/overlays/dev
+```
+
+![Environnement DEV](images/etape-199-kustomize-dev.png)
+
+## Étape 200 : Helm et Kustomize
+
+| Critère | Helm | Kustomize |
+|---|---|---|
+| Principe | Templates et variables | YAML de base et modifications par environnement |
+| Lisibilité | Les templates se lisent moins bien | Les fichiers restent du YAML valide |
+| Historique et rollback | Intégrés | Par Git ou Argo CD |
+| Installation | Outil à installer | Inclus dans `kubectl` |
+| Usage adapté | Distribuer une application à d'autres | Gérer ses propres environnements |
+
+## Étapes 201 et 202 : images du registre
+
+Les manifests utilisent les images publiées sur GHCR avec le SHA du commit, et non des images construites
+localement. Elles sont publiques, donc aucun `imagePullSecret` n'est nécessaire. Avec un registre privé
+comme Harbor, il faudrait un Secret de type `docker-registry` contenant un robot account en lecture seule.
+
+## Étapes 203 et 204 : contrôle des signatures — étude théorique (non réalisée)
+
+Une policy Kyverno de type `ImageValidatingPolicy` vérifierait la signature Cosign avant d'accepter un Pod.
+Une image non signée, ou signée par un autre workflow, serait refusée. Dans ce projet, la signature est
+vérifiée par le workflow GitHub Actions juste après la publication (étape 100).
 
 ## 👤 Auteur
 

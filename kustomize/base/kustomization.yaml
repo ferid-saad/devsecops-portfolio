@@ -1,0 +1,9 @@
+# Étape 196 : ressources communes à tous les environnements
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - configmaps.yaml
+  - postgres.yaml
+  - api.yaml
+  - frontend.yaml
+  - ingress.yaml
