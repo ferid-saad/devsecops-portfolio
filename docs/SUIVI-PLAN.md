@@ -51,9 +51,10 @@
 | 6 | 106 à 109, 117 à 123 | Floci, S3, premier projet Terraform | Fait |
 | 6 | 110 à 116, 124 à 135 | Autres services, Terraform avancé, Terraform + Ansible | Théorie |
 | 6 | 136 à 143 | Déploiement sur K3s (VM, puis k3d) | Fait |
-| 7 | 144 à 189 | Kubernetes : Ansible, HTTPS, RBAC, réseau, Kyverno, Vault, Falco | À faire |
+| 7 | 147 à 169, 171 à 176 | Configuration, HTTPS, sondes, HPA, RBAC, réseau, Kyverno | Fait |
+| 7 | 144 à 146, 170, 177 à 189 | Ansible, Cilium, Gatekeeper, Vault, Falco | Théorie |
 | 8 | 190 à 242 | Helm, Kustomize, Argo CD, monitoring, traces, logs, ZAP, k6 | À faire |
 | 9 | 243 à 268 | Argo Rollouts, CloudNativePG, Velero, Keycloak, Istio, runners | À faire |
 | 10 | 269 à 311 | GitLab CI, Flux, Crossplane, kro, Backstage, DORA, FinOps, Chaos Mesh | À faire |
 
-Les branches `activite-6` à `activite-10` pointent pour l'instant sur le même commit que `activite-4`.
+Les branches `activite-8` à `activite-10` pointent pour l'instant sur le même commit que `activite-4`.

@@ -1,0 +1,45 @@
+# Étape 154 : autorité de certification locale, puis certificat du Portfolio
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: auto-signe
+  namespace: portfolio
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: portfolio-ca
+  namespace: portfolio
+spec:
+  isCA: true
+  commonName: Portfolio CA locale
+  secretName: portfolio-ca
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: auto-signe
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: portfolio-ca
+  namespace: portfolio
+spec:
+  ca:
+    secretName: portfolio-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: portfolio-tls
+  namespace: portfolio
+spec:
+  secretName: portfolio-tls
+  dnsNames: [portfolio.local]
+  issuerRef:
+    name: portfolio-ca
+    kind: Issuer

@@ -1,0 +1,27 @@
+# Étape 169 : Pod conforme, mais non autorisé à contacter l'API
+apiVersion: v1
+kind: Pod
+metadata:
+  name: intrus
+  namespace: portfolio
+  labels:
+    app: intrus
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: test
+      image: busybox:1.37
+      command: [wget, -qO-, -T, "5", "http://api:4000/api/health"]
+      resources:
+        requests: { cpu: 10m, memory: 16Mi }
+        limits: { cpu: 100m, memory: 32Mi }
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: [ALL]

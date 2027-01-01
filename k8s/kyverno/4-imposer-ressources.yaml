@@ -1,0 +1,29 @@
+# Étape 175 : requests et limits obligatoires
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: imposer-ressources
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: [portfolio, demo-kyverno]
+    resourceRules:
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [deployments]
+  variables:
+    - name: conteneurs
+      expression: >-
+        object.spec.template.spec.containers +
+        object.spec.template.spec.?initContainers.orValue([])
+  validations:
+    - message: "Les requests et limits CPU et mémoire sont obligatoires."
+      expression: >-
+        variables.conteneurs.all(c,
+        c.?resources.?requests.?cpu.hasValue() && c.?resources.?requests.?memory.hasValue() &&
+        c.?resources.?limits.?cpu.hasValue() && c.?resources.?limits.?memory.hasValue())

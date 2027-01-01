@@ -2,3 +2,7 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: portfolio
+  labels:
+    # Étape 166 : le profil restricted refuse les Pods privilégiés ou root
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted

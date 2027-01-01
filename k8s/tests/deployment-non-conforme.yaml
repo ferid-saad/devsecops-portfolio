@@ -1,0 +1,20 @@
+# Étape 176 : tag latest, conteneur privilégié, root autorisé, aucune ressource déclarée
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: non-conforme
+  namespace: demo-kyverno
+spec:
+  selector:
+    matchLabels:
+      app: non-conforme
+  template:
+    metadata:
+      labels:
+        app: non-conforme
+    spec:
+      containers:
+        - name: test
+          image: nginx:latest
+          securityContext:
+            privileged: true

@@ -2057,6 +2057,159 @@ Portfolio ouvert depuis le poste Windows avec
 
 ![Portfolio sur K3s](images/etape-143-portfolio-k3s.png)
 
+# Activité 7 — Kubernetes : configuration, disponibilité et sécurité
+
+Les étapes marquées « étude théorique » sont expliquées mais n'ont pas été réalisées. Les autres sont
+exécutées et vérifiées sur le cluster k3d par un seul script :
+
+```bash
+bash scripts/k8s/activite-7.sh
+```
+
+## Étapes 144 à 146 : cluster automatisé — étude théorique (non réalisée)
+
+Un rôle Ansible installerait K3s (téléchargement, service, droits du kubeconfig) et Vagrant créerait la VM
+avant de lancer ce rôle. `vagrant destroy` puis `vagrant up` prouveraient que le cluster est
+reproductible. Vagrant n'a pas pu être utilisé dans la VM (voir les étapes 44 et 45). Avec k3d, le même
+principe tient en deux commandes : `k3d cluster delete portfolio`, puis `k3d cluster create portfolio`.
+
+## Étapes 147 à 150 : configuration et persistance
+
+| Ressource | Contenu | Utilisée par |
+|---|---|---|
+| ConfigMap `api-config` | `NODE_ENV`, `PORT` | API |
+| ConfigMap `frontend-config` | `API_URL` | Frontend |
+| Secret `portfolio-db` | Identifiants et URL de PostgreSQL | API et PostgreSQL |
+| PersistentVolumeClaim `postgres-data` | Données de PostgreSQL (1 Gi) | PostgreSQL |
+
+Test de persistance (150) : un message est enregistré, le Pod PostgreSQL est supprimé, puis le message est
+relu dans le nouveau Pod. Les deux messages envoyés sont toujours présents.
+
+## Étapes 151 et 152 : Ingress
+
+`k8s/40-ingress.yaml` dirige `portfolio.local` vers le frontend et `portfolio.local/api` vers l'API.
+L'Ingress Controller est Traefik, fourni avec K3s.
+
+![Ingress portfolio.local](images/etape-152-ingress.png)
+
+Pour l'ouvrir dans un navigateur, ajouter `127.0.0.1 portfolio.local` au fichier `hosts` du poste.
+
+## Étapes 153 à 155 : HTTPS avec cert-manager
+
+`k8s/tls/certificat.yaml` crée une autorité de certification locale, puis un certificat pour
+`portfolio.local`. cert-manager le renouvelle automatiquement avant son expiration.
+
+![Certificats et accès HTTPS](images/etape-155-https.png)
+
+Le code `0` signifie que le certificat est reconnu valide quand on fournit notre autorité à `curl`. Un
+navigateur affiche un avertissement, car il ne connaît pas cette autorité locale.
+
+## Étapes 156 à 160 : santé et montée en charge
+
+| Élément | Configuration | Rôle |
+|---|---|---|
+| `startupProbe` | `/api/health`, 5 minutes au plus | Laisse le temps de démarrer |
+| `readinessProbe` | `/api/health` toutes les 10 s | Retire du trafic un Pod qui n'est pas prêt |
+| `livenessProbe` | `/api/health` toutes les 20 s | Redémarre un conteneur bloqué |
+| `requests` | 50m CPU, 64 Mi | Ressources réservées |
+| `limits` | 500m CPU, 256 Mi | Maximum autorisé |
+
+Le HorizontalPodAutoscaler ajoute des réplicas de l'API, jusqu'à 3, quand l'usage moyen du processeur
+dépasse 70 % des `requests` :
+
+![HorizontalPodAutoscaler](images/etape-160-hpa.png)
+
+## Étapes 161 à 164 : RBAC
+
+Le ServiceAccount `portfolio-app` n'a qu'un droit : lire la ConfigMap `api-config`.
+
+![Test des permissions](images/etape-164-rbac.png)
+
+Lire les Secrets et supprimer des Pods lui sont refusés.
+
+## Étapes 165 et 166 : conteneurs sans privilèges
+
+```yaml
+securityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+# pour chaque conteneur
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+```
+
+Le namespace applique le profil `restricted`, le plus strict. Le profil `baseline` bloque seulement les
+réglages dangereux, comme `privileged`. Le Pod privilégié de test est refusé, avec la liste des règles
+qu'il ne respecte pas :
+
+![Pod refusé par le profil restricted](images/etape-166-pod-security.png)
+
+## Étapes 167 à 169 : NetworkPolicies
+
+Tout le trafic entrant est interdit par défaut. Seuls ces flux sont autorisés :
+
+```text
+Traefik -> frontend -> API -> PostgreSQL
+Traefik -> API
+```
+
+Le frontend joint l'API, alors que le Pod `intrus`, placé dans le même namespace, est rejeté :
+
+![Pod non autorisé rejeté](images/etape-169-networkpolicy.png)
+
+## Étape 170 : Cilium — étude théorique (non réalisée)
+
+Cilium remplace le réseau du cluster et utilise eBPF, qui exécute des programmes dans le noyau Linux. Il
+permet des règles plus fines, par exemple autoriser `GET /api/projects` mais pas `POST`. Hubble affiche les
+flux réseau acceptés et refusés.
+
+## Étapes 171 à 176 : Kyverno
+
+| Policy | Règle |
+|---|---|
+| `interdire-tag-latest` | Version d'image précise obligatoire |
+| `interdire-conteneurs-privilegies` | `privileged: true` interdit |
+| `imposer-run-as-non-root` | `runAsNonRoot: true` obligatoire |
+| `imposer-ressources` | `requests` et `limits` obligatoires |
+
+Elles utilisent le type `ValidatingPolicy`, qui remplace l'ancien `ClusterPolicy` dans les versions
+récentes de Kyverno. Le Deployment de test enfreint les quatre règles et il est refusé :
+
+![Deployment refusé par Kyverno](images/etape-176-kyverno.png)
+
+## Étape 177 : OPA Gatekeeper — étude théorique (non réalisée)
+
+| Critère | Kyverno | OPA Gatekeeper |
+|---|---|---|
+| Langage des règles | YAML et expressions CEL | Principalement Rego |
+| Prise en main | Plus simple pour un habitué de Kubernetes | Rego est à apprendre |
+| Au-delà de la validation | Modifie et génère des ressources, vérifie les signatures | Surtout validation et modification |
+| Usage hors de Kubernetes | Limité | OPA sert aussi à des API et à Terraform |
+
+## Étapes 178 à 184 : gestion des secrets — étude théorique (non réalisée)
+
+- **Vault (178, 179)** stocke les secrets de façon centralisée, chiffrée et avec un journal des accès.
+- **External Secrets Operator (180 à 182)** copie un secret de Vault, ou de Secrets Manager dans Floci,
+  vers un Secret Kubernetes, et le met à jour régulièrement.
+- **Sealed Secrets (183)** chiffre un secret pour pouvoir le mettre dans Git. Seul le cluster possède la
+  clé de déchiffrement.
+- **Rotation (184)** : une variable d'environnement n'est lue qu'au démarrage. Après la rotation du mot de
+  passe, il faut donc redémarrer les Pods.
+
+Dans ce projet, le Secret est généré au déploiement. Il n'est pas dans Git, mais sa rotation est manuelle.
+
+## Étapes 185 à 189 : scan du cluster et détection — étude théorique (non réalisée)
+
+- **Trivy Operator et Kubescape (185 à 187)** analysent en continu les images et la configuration des
+  ressources présentes dans le cluster.
+- **Falco (188, 189)** surveille les appels système pendant l'exécution et signale par exemple un shell
+  ouvert dans un conteneur ou la lecture de `/etc/shadow`.
+
+Ces outils se complètent : Trivy et Kyverno agissent **avant** l'exécution, Falco **pendant**.
+
 ## 👤 Auteur
 
 **Ferid Saad**

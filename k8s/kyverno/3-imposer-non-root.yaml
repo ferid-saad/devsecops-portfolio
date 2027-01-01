@@ -1,0 +1,28 @@
+# Étape 174 : runAsNonRoot obligatoire
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: imposer-run-as-non-root
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: [portfolio, demo-kyverno]
+    resourceRules:
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [deployments]
+  variables:
+    - name: conteneurs
+      expression: >-
+        object.spec.template.spec.containers +
+        object.spec.template.spec.?initContainers.orValue([])
+  validations:
+    - message: "runAsNonRoot: true est obligatoire."
+      expression: >-
+        object.spec.template.spec.?securityContext.?runAsNonRoot.orValue(false) ||
+        variables.conteneurs.all(c, c.?securityContext.?runAsNonRoot.orValue(false))

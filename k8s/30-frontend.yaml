@@ -26,15 +26,24 @@ spec:
           image: ghcr.io/ferid-saad/devsecops-portfolio:1883e97
           ports:
             - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: frontend-config
           env:
-            # Étape 143 : l'API est jointe par le nom de son Service
-            - name: API_URL
-              value: http://api:4000
             - name: HOSTNAME # sinon Kubernetes y met le nom du Pod
               value: 0.0.0.0
           resources:
             requests: { cpu: 50m, memory: 128Mi }
             limits: { cpu: "1", memory: 384Mi }
+          startupProbe:
+            httpGet: { path: /projects, port: 8080 }
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /projects, port: 8080 }
+            periodSeconds: 15
+            timeoutSeconds: 10
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

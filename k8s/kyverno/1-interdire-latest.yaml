@@ -1,0 +1,28 @@
+# Étape 172 : pas de tag latest
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: interdire-tag-latest
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: [portfolio, demo-kyverno]
+    resourceRules:
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [deployments]
+  variables:
+    - name: conteneurs
+      expression: >-
+        object.spec.template.spec.containers +
+        object.spec.template.spec.?initContainers.orValue([])
+  validations:
+    - message: "Le tag latest est interdit : utiliser une version précise."
+      expression: >-
+        variables.conteneurs.all(c, !c.image.endsWith(':latest') &&
+        (c.image.contains('@') || c.image.substring(c.image.lastIndexOf('/') + 1).contains(':')))

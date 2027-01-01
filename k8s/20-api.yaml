@@ -4,7 +4,7 @@ metadata:
   name: api
   namespace: portfolio
 spec:
-  replicas: 1
+  # Étape 160 : le nombre de réplicas est géré par le HorizontalPodAutoscaler
   selector:
     matchLabels:
       app: api
@@ -13,6 +13,7 @@ spec:
       labels:
         app: api
     spec:
+      serviceAccountName: portfolio-app
       automountServiceAccountToken: false
       enableServiceLinks: false
       securityContext:
@@ -41,6 +42,10 @@ spec:
           image: ghcr.io/ferid-saad/devsecops-api:1883e97
           ports:
             - containerPort: 4000
+          # Étape 149 : configuration non sensible (ConfigMap) et sensible (Secret)
+          envFrom:
+            - configMapRef:
+                name: api-config
           env:
             - name: DATABASE_URL
               valueFrom:
@@ -48,6 +53,21 @@ spec:
           resources:
             requests: { cpu: 50m, memory: 64Mi }
             limits: { cpu: 500m, memory: 256Mi }
+          # Étapes 156 à 158
+          startupProbe: # laisse 5 minutes au démarrage sur une VM lente
+            httpGet: { path: /api/health, port: 4000 }
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /api/health, port: 4000 }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /api/health, port: 4000 }
+            periodSeconds: 20
+            timeoutSeconds: 10
+            failureThreshold: 5
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
