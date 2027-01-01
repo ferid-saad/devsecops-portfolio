@@ -9,12 +9,18 @@ const { rateLimit } = require("express-rate-limit");
 
 const { contactSchema } = require("./validation/contact");
 const { AppError, notFoundHandler, errorHandler } = require("./errors");
+const { createMetrics } = require("./metrics");
 
 // L'application est créée par une fonction : les tests peuvent lui passer
 // une fausse base de données et l'ouvrir sur un port libre.
 function createApp({ pool, contactLimit = 5 }) {
   const app = express();
   app.use(helmet());
+
+  // Étape 222 : /metrics est hors de /api, donc non exposé par l'Ingress
+  const metrics = createMetrics();
+  app.use(metrics.middleware);
+  app.get("/metrics", metrics.handler);
 
   // L'API est derrière le serveur Next.js (et, en production, un reverse proxy) :
   // on fait confiance à 1 niveau de proxy pour lire l'adresse IP du visiteur

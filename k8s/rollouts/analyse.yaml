@@ -1,0 +1,73 @@
+# Étape 247 : au-delà de 5 % d'erreurs 5xx, la livraison est annulée
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: taux-erreurs
+  namespace: portfolio-rollouts
+spec:
+  args:
+    - name: version
+  metrics:
+    - name: taux-erreurs
+      initialDelay: 45s
+      interval: 15s
+      failureLimit: 1
+      successCondition: result[0] < 0.05
+      provider:
+        prometheus:
+          address: http://monitoring-kube-prometheus-prometheus.monitoring:9090
+          query: |
+            (sum(rate(http_request_duration_seconds_count{namespace="portfolio-rollouts", pod=~"api-canary-{{args.version}}-.*", status=~"5.."}[1m])) or vector(0))
+            /
+            (sum(rate(http_request_duration_seconds_count{namespace="portfolio-rollouts", pod=~"api-canary-{{args.version}}-.*"}[1m])) > 0 or vector(1))
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: api-canary
+  namespace: portfolio-rollouts
+spec:
+  selector:
+    matchLabels:
+      app: api-canary
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 10s
+---
+# Trafic continu, nécessaire pour mesurer un taux d'erreurs
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: trafic
+  namespace: portfolio-rollouts
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: trafic
+  template:
+    metadata:
+      labels:
+        app: trafic
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: wget
+          image: busybox:1.37
+          command:
+            - sh
+            - -c
+            - while true; do wget -qO /dev/null -T 2 http://api-canary:4000/api/skills; sleep 0.1; done
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { cpu: 200m, memory: 32Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]

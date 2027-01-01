@@ -1976,20 +1976,96 @@ les ressources inscrites dans son state.
 
 ![Résultat de terraform destroy](images/etape-123-destroy.png)
 
-## Étapes 124 à 133 : Terraform avancé — étude théorique (non réalisée)
+## Étapes 124 à 133 : Terraform avancé
 
-- **Modules (124)** : dossier de ressources réutilisable, appelé avec des paramètres différents.
-- **Environnements (125)** : `dev`, `staging` et `prod` ont chacun leurs variables et leur state. La
-  variable `environment` du projet accepte déjà ces trois valeurs et change le nom des ressources.
-- **State (126)** : `terraform.tfstate` relie le code aux ressources réelles. Terraform le compare au
-  code pour calculer le plan. Il peut contenir des secrets : il est donc exclu de Git.
-- **Backend distant et verrouillage (127, 128)** : le state est placé dans un bucket S3 pour être
-  partagé. Un verrou empêche deux `apply` simultanés de le corrompre.
-- **Analyse du code (129, 130)** : Checkov ou Trivy détectent dans le pipeline une mauvaise
-  configuration, comme un bucket public, avant sa création.
-- **Terragrunt (132)** : évite de recopier la même configuration pour chaque environnement.
+Toute la partie 124 à 132 s'exécute avec un seul script, sur Floci dans Docker Desktop :
 
-| Critère (131, 133) | Terraform | OpenTofu | Pulumi |
+```bash
+bash scripts/terraform-avance.sh
+```
+
+```text
+infra/
+├── terraform/                 # premier projet (étapes 119 à 123)
+├── terraform-avance/
+│   ├── main.tf                # appelle le module
+│   ├── backend.tf             # state distant et verrouillage
+│   ├── environnements/        # dev.tfvars, staging.tfvars, prod.tfvars
+│   └── modules/portfolio/     # bucket S3, file SQS, table DynamoDB
+└── terragrunt/
+    ├── racine.hcl             # partie commune
+    └── dev/ staging/ prod/    # valeurs propres à chaque environnement
+```
+
+### Étapes 124 et 125 : module et environnements
+
+Le module `portfolio` est écrit une fois, puis utilisé par les trois environnements. Seules les valeurs
+changent :
+
+| | dev | staging | prod |
+|---|---|---|---|
+| Versionnement du bucket | Non | Oui | Oui |
+| Conservation des notifications | 1 jour | 4 jours | 14 jours |
+
+![Trois environnements créés](images/etape-125-environnements.png)
+
+### Étapes 126 et 127 : state distant
+
+`terraform.tfstate` relie le code aux ressources réelles. Terraform le compare au code pour calculer le plan.
+Il peut contenir des secrets : il n'est donc jamais envoyé dans Git.
+
+Il est stocké dans le bucket S3 `portfolio-terraform-state` de Floci, avec un fichier par environnement. Une
+erreur en DEV ne peut pas toucher PROD. Le versionnement du bucket permet de restaurer un ancien state.
+
+### Étape 128 : verrouillage
+
+Avec `use_lockfile = true`, Terraform crée un fichier `.tflock` dans S3 pendant chaque opération. Une deuxième
+exécution simultanée est refusée, ce qui évite de corrompre le state :
+
+![Deuxième exécution bloquée](images/etape-128-verrou.png)
+
+### Étapes 129 et 130 : analyse du code dans le pipeline
+
+Le job `sast` de GitHub Actions analyse `infra/terraform-avance` avec Trivy. Les problèmes `HIGH` et `CRITICAL`
+bloquent le pipeline. Une seule règle est ignorée, avec sa justification dans le code : l'utilisation d'une clé
+KMS personnelle.
+
+Pour tester ce contrôle, une Pull Request autorise volontairement l'accès public au bucket. Trivy la refuse avec
+les règles `AWS-0086` et `AWS-0087` :
+
+![Pipeline échoué](images/etape-130-pipeline-echoue.png)
+
+### Étape 131 : OpenTofu
+
+Le même code fonctionne sans modification avec OpenTofu. Il suffit de remplacer la commande `terraform` par
+`tofu`.
+
+![Infrastructure créée avec OpenTofu](images/etape-131-opentofu.png)
+
+### Étape 132 : Terragrunt
+
+Terragrunt évite de répéter la configuration. `racine.hcl` contient la partie commune, et le nom du dossier
+donne l'environnement. Une seule commande déploie les trois :
+
+```bash
+terragrunt run --all -- apply
+```
+
+![Trois environnements avec Terragrunt](images/etape-132-terragrunt.png)
+
+### Étape 133 : Pulumi — étude théorique (non réalisée)
+
+Pulumi décrit l'infrastructure avec un langage de programmation. Exemple en TypeScript :
+
+```ts
+import * as aws from '@pulumi/aws';
+
+for (const env of ['dev', 'staging', 'prod']) {
+  new aws.s3.Bucket(`portfolio-${env}`);
+}
+```
+
+| Critère | Terraform | OpenTofu | Pulumi |
 |---|---|---|---|
 | Langage | HCL | HCL | TypeScript, Python, Go… |
 | Licence | BUSL | Open source (MPL 2.0) | Open source (Apache 2.0) |
@@ -2299,6 +2375,481 @@ comme Harbor, il faudrait un Secret de type `docker-registry` contenant un robot
 Une policy Kyverno de type `ImageValidatingPolicy` vérifierait la signature Cosign avant d'accepter un Pod.
 Une image non signée, ou signée par un autre workflow, serait refusée. Dans ce projet, la signature est
 vérifiée par le workflow GitHub Actions juste après la publication (étape 100).
+
+## Étapes 205 à 207 : GitOps avec Argo CD
+
+```bash
+bash scripts/k8s/activite-8-argocd.sh
+```
+
+Le dépôt [devsecops-portfolio-gitops](https://github.com/ferid-saad/devsecops-portfolio-gitops) décrit
+l'état souhaité du cluster. Argo CD le lit et applique les changements : personne ne déploie à la main.
+
+![Applications Argo CD](images/etape-207-applications.png)
+
+## Étape 209 : self-healing
+
+On passe le frontend de DEV à 4 réplicas avec `kubectl scale`. Argo CD constate l'écart avec Git et rétablit
+la valeur d'origine :
+
+![Retour automatique à la valeur de Git](images/etape-209-self-healing.png)
+
+## Étapes 211 à 215 : trois environnements
+
+Un `ApplicationSet` génère une application Argo CD par environnement :
+
+| Environnement | Namespace | Réplicas frontend et API |
+|---|---|---|
+| dev | `gitops-dev` | 1 |
+| staging | `gitops-staging` | 2 |
+| production | `gitops-production` | 3 |
+
+Une version est promue de DEV vers STAGING, puis PRODUCTION, en recopiant son tag avec `promouvoir.sh`.
+L'image n'est jamais reconstruite. Les trois environnements utilisent la même empreinte `c9d32376…`, celle
+qui a été signée avec Cosign à l'étape 99 :
+
+![Même empreinte dans les trois environnements](images/etape-214-digest.png)
+
+![Interface d'Argo CD](images/etape-215-argocd.png)
+
+## Étapes 208, 210 et 213 : livraison et promotion d'une version
+
+Une livraison est un commit dans le dépôt GitOps. Le script `promouvoir.sh` vérifie que l'image existe, change
+son tag dans l'environnement demandé, puis pousse le commit :
+
+```bash
+bash promouvoir.sh dev 83e2b17
+```
+
+La version `83e2b17` ajoute les métriques de l'API et corrige le style du site. Elle est d'abord déployée en
+DEV :
+
+![Nouvelle version en DEV](images/etape-210-dev-nouvelle-version.png)
+
+Puis le même tag est promu en STAGING et en PRODUCTION :
+
+![Même version dans les trois environnements](images/etape-213-promotion.png)
+
+![Portfolio en production](images/etape-213-portfolio-production.png)
+
+## Étapes 216 et 217 : pipeline jusqu'au dépôt GitOps
+
+Le workflow GitHub Actions teste, scanne, construit, génère le SBOM, signe et publie les images. La mise à
+jour du dépôt GitOps reste volontairement manuelle avec `promouvoir.sh`. Pour l'automatiser, le pipeline
+aurait besoin d'un jeton limité à ce seul dépôt. Une fois le commit poussé, Argo CD déploie sans autre action.
+
+## Étape 218 : migrations à la livraison
+
+Dans les environnements GitOps, un *initContainer* applique les migrations Prisma avant chaque démarrage de
+l'API. À l'activité 9, elles sont exécutées une seule fois par un Job (`k8s/rollouts/migration.yaml`).
+Un hook Argo CD `PreSync` lancerait ce Job automatiquement avant chaque synchronisation.
+
+## Étapes 219 à 223 : Prometheus, Grafana et métriques de l'API
+
+```bash
+bash scripts/k8s/activite-8-monitoring.sh
+```
+
+Le chart `kube-prometheus-stack` installe Prometheus et Grafana. L'API expose `/metrics` avec `prom-client` :
+nombre de requêtes, codes de réponse et durée, par route. Cette adresse n'est pas publiée par l'Ingress. Un
+`ServiceMonitor` demande à Prometheus de la lire toutes les 15 secondes.
+
+![API surveillée par Prometheus](images/etape-223-metriques.png)
+
+## Étape 224 : tableau de bord
+
+Le tableau de bord est versionné dans `k8s/monitoring/dashboard.yaml`. Il affiche la disponibilité, les
+requêtes, les erreurs, la latence, les Pods disponibles, le processeur, la mémoire et les redémarrages.
+
+![Tableau de bord Grafana](images/etape-224-grafana.png)
+
+## Étape 225 : suppression d'un Pod
+
+Kubernetes recrée aussitôt le Pod supprimé. La disponibilité reste à 100 %, car le second réplica de STAGING
+continue de répondre :
+
+![Pod recréé](images/etape-225-pod-recree.png)
+
+## Étapes 226 à 233 : traces et logs — étude théorique (non réalisée)
+
+- **OpenTelemetry (226, 227)** instrumente le frontend et l'API pour enregistrer chaque étape d'une requête.
+- **Correlation ID (228)** : le frontend crée un identifiant, l'envoie dans un en-tête et l'API l'écrit dans
+  ses logs. On retrouve ainsi tous les messages d'une même requête.
+- **Tempo (229, 230)** stocke les traces et montre le temps passé dans Next.js, Express et PostgreSQL.
+- **Loki (231, 232)** centralise les logs de tous les Pods, même après leur suppression.
+- **Corrélation (233)** : Grafana permet de passer d'un pic d'erreurs (métrique) à la requête concernée
+  (trace), puis à son message d'erreur (log).
+
+## Étapes 234 à 237 : SLI, SLO et alerte
+
+| Terme | Définition | Dans ce projet |
+|---|---|---|
+| SLI | Mesure réelle | Part des requêtes sans erreur 5xx sur 5 minutes |
+| SLO | Objectif interne | 99 % |
+| SLA | Engagement contractuel envers un client | Aucun |
+
+`k8s/monitoring/regles.yaml` définit deux alertes : `ApiSloNonRespecte`, sous 99 % pendant 2 minutes, et
+`ApiIndisponible`, sans aucun Pod disponible pendant 1 minute. Elles renvoient vers le
+[runbook](docs/runbooks/api-slo.md).
+
+## Étapes 238 et 239 : OWASP ZAP — étude théorique (non réalisée)
+
+Le DAST teste l'application en cours d'exécution, de l'extérieur, comme le ferait un attaquant. Il complète
+Semgrep et CodeQL, qui lisent le code. Un scan de base signale par exemple des en-têtes de sécurité absents.
+
+## Étapes 240 à 242 : test de charge k6
+
+`tests/k6/api.js` simule 10 utilisateurs sur STAGING pendant 70 secondes. Le test échoue si l'un des seuils est
+dépassé :
+
+| Seuil | Résultat |
+|---|---|
+| Moins de 1 % d'erreurs | 0 % sur 3 402 requêtes |
+| 95 % des réponses en moins de 500 ms | 6,29 ms |
+
+![Résultat du test k6](images/etape-240-k6.png)
+
+# Activité 9 : livraison progressive, données, identité et réseau
+
+La démonstration est regroupée dans un script, qui utilise l'espace `portfolio-rollouts` :
+
+```bash
+bash scripts/k8s/activite-9-rollouts.sh
+```
+
+## Étape 243 : Argo Rollouts
+
+Argo Rollouts ajoute à Kubernetes une ressource `Rollout`. Elle remplace le `Deployment` et gère les livraisons
+Blue/Green et Canary. La base est migrée par un Job avant le démarrage de l'API.
+
+![Installation d'Argo Rollouts](images/etape-243-argo-rollouts.png)
+
+## Étape 244 : Blue/Green
+
+Les deux versions complètes tournent en même temps. Les visiteurs utilisent `api-active`, pendant que la
+nouvelle version est vérifiée sur `api-preview`. Après validation, tout le trafic bascule d'un seul coup.
+
+Seule la nouvelle version possède la page `/metrics` : le script s'en sert pour prouver la bascule.
+
+![Bascule Blue/Green](images/etape-244-blue-green.png)
+
+## Étapes 245 et 246 : Canary
+
+La nouvelle version reçoit le trafic par paliers : 10 %, 25 %, 50 %, puis 100 %. Le trafic est réparti selon le
+nombre de Pods. Avec 10 réplicas, le palier de 25 % est donc arrondi à 3 Pods.
+
+![Progression Canary](images/etape-246-canary.png)
+
+| | Blue/Green | Canary |
+|---|---|---|
+| Bascule | En une fois | Progressive |
+| Utilisateurs touchés par une erreur | Tous, après la bascule | Une partie |
+| Pods nécessaires | Le double | Presque le même nombre |
+| Retour arrière | Immédiat, tant que l'ancienne version tourne | Arrêt de la progression |
+
+## Étape 247 : retour arrière automatique
+
+Pendant la progression, Prometheus mesure toutes les 15 secondes le taux d'erreurs 5xx de la nouvelle version.
+Deux mesures à 5 % d'erreurs ou plus annulent la livraison (`k8s/rollouts/analyse.yaml`).
+
+La version défectueuse est simulée : `/api/skills` répond 500, mais `/api/health` reste correct. Les sondes de
+Kubernetes ne voient donc pas le problème. L'analyse Prometheus le détecte et annule la livraison, alors que
+3 Pods sur 10 étaient touchés :
+
+![Retour arrière automatique](images/etape-247-rollback.png)
+
+L'état `Degraded` signale que la livraison demandée a échoué. Les 10 Pods de la version stable continuent de
+servir l'application.
+
+## Étape 248 : Feature Flags — étude théorique (non réalisée)
+
+Un *feature flag* active une fonctionnalité sans redéployer l'application. OpenFeature fournit une interface
+commune : le code ne dépend pas du fournisseur choisi. Exemple pour le formulaire de contact :
+
+```js
+if (await client.getBooleanValue('formulaire-contact', false)) {
+  // afficher le formulaire
+}
+```
+
+Un flag sépare la livraison du code de son activation. Il faut le supprimer lorsqu'il ne sert plus.
+
+## Étapes 249 à 252 : CloudNativePG — étude théorique (non réalisée)
+
+CloudNativePG est un opérateur Kubernetes spécialisé dans PostgreSQL.
+
+| | Deployment PostgreSQL (ce projet) | CloudNativePG |
+|---|---|---|
+| Instances | 1 | 1 primaire et des réplicas |
+| Panne du primaire | Attente du redémarrage du Pod | Bascule automatique vers un réplica |
+| Sauvegarde | À écrire soi-même | Planifiée vers un stockage S3 |
+| Restauration à une date précise | Non | Oui, avec les journaux WAL |
+| Mise en place | Simple | Opérateur à installer |
+
+La sauvegarde vers Floci utiliserait un bucket S3, comme celui créé avec Terraform à l'activité 6.
+
+## Étapes 253 à 256 : Velero — étude théorique (non réalisée)
+
+Velero sauvegarde les ressources Kubernetes et les volumes dans un bucket S3 :
+
+```bash
+velero backup create portfolio --include-namespaces portfolio
+kubectl delete namespace portfolio
+velero restore create --from-backup portfolio
+```
+
+Argo CD recrée l'application depuis Git, mais pas les données. Velero complète donc GitOps en sauvegardant aussi
+les volumes. Une sauvegarde n'est fiable que si sa restauration a été testée.
+
+## Étapes 257 à 261 : Keycloak — étude théorique (non réalisée)
+
+Keycloak centralise les comptes et la connexion. L'application ne voit jamais le mot de passe :
+
+1. Le portfolio redirige l'utilisateur vers Keycloak.
+2. Après la connexion, Keycloak renvoie un code, échangé contre un jeton JWT signé.
+3. Le frontend envoie ce jeton à l'API.
+4. L'API vérifie la signature, l'expiration et le rôle.
+
+| Rôle | Droits prévus |
+|---|---|
+| `user` | Lire le portfolio, envoyer un message |
+| `developer` | Consulter les métriques |
+| `admin` | Lire les messages de contact |
+
+L'API doit répondre **401** sans jeton valide et **403** si le rôle est insuffisant.
+
+## Étapes 262 à 265 : Service Mesh — étude théorique (non réalisée)
+
+Un *service mesh* ajoute un proxy au réseau de l'application, sans modifier son code.
+
+| | Istio | Linkerd |
+|---|---|---|
+| Fonctions | Très nombreuses | Essentielles |
+| Ressources | Plus importantes | Plus légères |
+| Apprentissage | Plus long | Plus simple |
+
+Avec **mTLS**, le frontend et l'API prouvent chacun leur identité et chiffrent leurs échanges. En mode `STRICT`,
+une connexion non chiffrée est refusée. Le mesh répartit aussi les requêtes selon un pourcentage exact, sans
+dépendre du nombre de Pods comme dans la démonstration Canary ci-dessus.
+
+Dans ce projet, les NetworkPolicy de l'activité 7 limitent déjà qui peut contacter l'API et la base, mais
+elles ne chiffrent pas le trafic.
+
+## Étapes 266 à 268 : identité des pipelines
+
+**OIDC (266)** remplace un secret permanent par un jeton temporaire, émis pour chaque exécution. Le projet
+l'utilise déjà : Cosign signe les images avec l'identité du workflow GitHub, sans clé privée à conserver. Pour
+un fournisseur cloud, AWS échangerait ce même jeton contre des droits temporaires. Cette partie n'est pas
+réalisée, car Floci est un émulateur local.
+
+**Runners dans Kubernetes (267, 268) — étude théorique (non réalisée)** : Actions Runner Controller crée un
+Pod par job, puis le supprime. Les règles à appliquer sont :
+
+- un namespace réservé aux runners ;
+- un ServiceAccount sans droit sur les autres namespaces ;
+- des runners éphémères, pour ne rien conserver entre deux jobs ;
+- aucun runner personnel sur un dépôt public, car une Pull Request externe pourrait y exécuter du code.
+
+Le moindre privilège est déjà appliqué aux workflows : lecture seule par défaut, et droits de publication
+accordés uniquement au job `images`.
+
+## Limite du laboratoire
+
+Le PC dispose de 16 Go de mémoire. Avec tous les outils actifs, le cluster ne répondait plus correctement.
+`scripts/k8s/economie.sh pause` arrête les composants non utilisés sans rien supprimer, et
+`economie.sh reprise` relance Argo CD, qui rétablit DEV et PRODUCTION depuis Git.
+
+# Activité 10 : plateforme, FinOps et gestion d'incident
+
+Les étapes marquées « étude théorique » sont expliquées mais n'ont pas été réalisées.
+
+## Étapes 269 et 270 : GitLab CI/CD — étude théorique (non réalisée)
+
+Une partie du pipeline, écrite pour GitLab dans `.gitlab-ci.yml` :
+
+```yaml
+stages: [test, scan]
+
+tests:
+  stage: test
+  image: node:24-alpine
+  script: [npm ci, npm test]
+
+secrets:
+  stage: scan
+  image:
+    name: zricethezav/gitleaks:v8.30.1
+    entrypoint: [""]
+  script: [gitleaks git . --redact]
+```
+
+| | Jenkins | GitHub Actions | GitLab CI/CD |
+|---|---|---|---|
+| Configuration | `Jenkinsfile` (Groovy) | YAML dans `.github/workflows` | `.gitlab-ci.yml` |
+| Runners | Agents à gérer soi-même | Fournis, ou personnels | Fournis, ou personnels |
+| Secrets | Credentials Jenkins | Secrets du dépôt, OIDC | Variables protégées, OIDC |
+| Sécurité | Dépend des plugins installés | Permissions par job | Permissions par projet, scans intégrés |
+| Maintenance | Serveur et plugins à mettre à jour | Aucune | Aucune sur gitlab.com |
+| Intégration Git | Par plugin et webhook | Native avec GitHub | Native avec GitLab |
+
+## Étapes 271 à 273 : Flux CD — étude théorique (non réalisée)
+
+Flux surveille aussi un dépôt Git et synchronise le cluster. Il pourrait lire le même dépôt
+`devsecops-portfolio-gitops`, car il sait appliquer un dossier Kustomize.
+
+| | Argo CD (ce projet) | Flux CD |
+|---|---|---|
+| Interface web | Oui, intégrée | Non, ligne de commande |
+| Organisation | Une ressource `Application` par déploiement | Plusieurs contrôleurs spécialisés |
+| Ressources consommées | Plus élevées | Plus faibles |
+| Point fort | Visualiser l'état des applications | Léger, entièrement géré par Git |
+
+Il ne faut pas laisser les deux outils gérer les mêmes ressources : ils annuleraient leurs changements.
+
+## Étapes 274 à 277 : plusieurs clusters — étude théorique (non réalisée)
+
+Un second cluster serait créé avec `k3d cluster create`, puis ajouté à Argo CD. Le PC de 16 Go ne permet pas de
+faire tourner deux clusters complets.
+
+| | ApplicationSet | Karmada |
+|---|---|---|
+| Rôle | Crée une application Argo CD par cluster | Répartit une application entre plusieurs clusters |
+| Panne d'un cluster | Pas de bascule automatique | Peut déplacer les réplicas vers un autre cluster |
+| Complexité | Faible, déjà utilisé ici pour trois environnements | Élevée, avec son propre plan de contrôle |
+
+## Étapes 278 à 284 : Crossplane — étude théorique (non réalisée)
+
+Crossplane crée l'infrastructure depuis Kubernetes. La plateforme définit une ressource simple, et le développeur
+donne seulement quelques valeurs :
+
+```yaml
+apiVersion: plateforme.example.org/v1alpha1
+kind: WebApplication
+metadata:
+  name: portfolio
+spec:
+  frontend: ghcr.io/ferid-saad/devsecops-portfolio:83e2b17
+  api: ghcr.io/ferid-saad/devsecops-api:83e2b17
+  environment: dev
+  replicas: 1
+```
+
+- La **XRD** définit les champs acceptés par `WebApplication`.
+- La **Composition** décrit ce qui est créé : Namespace, Deployments, Services, Ingress, ConfigMap et base.
+
+| | Terraform | Crossplane |
+|---|---|---|
+| Exécution | À la demande, avec `apply` | En continu, dans le cluster |
+| État | Fichier `terraform.tfstate` | Ressources Kubernetes |
+| Modification manuelle | Vue au prochain `plan` | Corrigée automatiquement |
+| Prérequis | Un exécutable | Un cluster Kubernetes |
+
+## Étapes 285 à 287 : kro — étude théorique (non réalisée)
+
+kro regroupe plusieurs ressources Kubernetes en une seule, décrite dans un `ResourceGraphDefinition`. Il déduit
+l'ordre de création à partir des liens entre les ressources.
+
+| | Helm | Kustomize | Crossplane | kro |
+|---|---|---|---|---|
+| Principe | Modèles et valeurs | Base et modifications | Infrastructure et API sur mesure | API sur mesure |
+| Exécution | Sur le poste ou par Argo CD | Sur le poste ou par Argo CD | Dans le cluster | Dans le cluster |
+| Ressources cloud | Non | Non | Oui | Avec un autre opérateur |
+| Usage conseillé | Distribuer une application | Adapter par environnement | Offrir de l'infrastructure en libre-service | Simplifier un groupe de ressources |
+
+Ce projet utilise Helm et Kustomize (activité 8).
+
+## Étapes 293 et 294 : architecture en couches
+
+```text
+Applications     Next.js, API Express, PostgreSQL
+      ^
+Platform         GitHub Actions, GHCR, Argo CD, Argo Rollouts, Kyverno, Prometheus, Grafana
+      ^
+Infrastructure   Docker, K3s (k3d), Traefik, cert-manager, Terraform, Floci, Ansible
+```
+
+Chaque couche utilise seulement les services de la couche inférieure. Un développeur modifie l'application sans
+avoir à connaître les détails du cluster.
+
+## Étape 295 : métriques DORA
+
+`scripts/dora.sh` les calcule depuis l'historique du dépôt GitOps :
+
+![Livraisons enregistrées dans Git](images/etape-295-dora.png)
+
+| Métrique | Question | Résultat |
+|---|---|---|
+| Deployment Frequency | À quelle fréquence livre-t-on ? | 1 livraison en production, 3 au total |
+| Lead Time for Changes | Combien de temps entre le commit et la production ? | 13 minutes |
+| Change Failure Rate | Quelle part des livraisons échoue ? | 0 sur 3 |
+| Mean Time to Recovery | Combien de temps pour rétablir le service ? | 224 secondes, lors de la panne simulée |
+
+Ces chiffres portent sur une seule journée. Ils montrent la méthode, mais ne permettent pas encore de juger les
+performances du projet.
+
+## Étapes 297, 299 et 300 : FinOps
+
+`scripts/k8s/activite-10-finops.sh` compare les ressources demandées au maximum consommé sur 24 heures, test de
+charge compris :
+
+![Ressources demandées et consommées](images/etape-297-finops.png)
+
+Le CPU est surdimensionné partout, ainsi que la mémoire du frontend. La mémoire de l'API est au contraire trop
+juste : 59 Mi utilisés pour 64 Mi demandés.
+
+| Conteneur | CPU avant | CPU après | RAM avant | RAM après |
+|---|---|---|---|---|
+| api | 50m | 25m | 64Mi | 96Mi |
+| frontend | 50m | 25m | 128Mi | 96Mi |
+| postgres | 50m | 25m | 64Mi | 64Mi |
+
+Le conteneur `migrate` demande 128 Mi au démarrage. Kubernetes réserve cette valeur pour tout le Pod de l'API :
+augmenter sa mémoire à 96 Mi ne réserve donc rien de plus.
+
+## Étape 301 : effet sur les coûts
+
+Sur un cloud, le coût des nœuds dépend surtout des ressources réservées. Pour STAGING, avec deux réplicas :
+
+| | Avant | Après | Différence |
+|---|---|---|---|
+| CPU réservé | 250m | 125m | −50 % |
+| Mémoire réservée | 576 Mi | 512 Mi | −11 % |
+
+L'économie n'est réelle que si elle permet d'utiliser moins de nœuds ou des nœuds plus petits. **OpenCost (298)**,
+non installé, convertirait ces ressources en coût par application.
+
+## Étapes 302 à 306 : Chaos Engineering
+
+Chaos Mesh (302) et la latence réseau (304) n'ont pas été réalisés. Les deux autres pannes ont été provoquées avec
+`kubectl` :
+
+| Panne | Réaction observée |
+|---|---|
+| Suppression d'un Pod (303, voir étape 225) | Pod recréé, disponibilité de 100 % |
+| Arrêt complet de l'API (305) | Alerte `ApiIndisponible`, puis retour à la normale |
+
+![Indisponibilité détectée](images/etape-305-indisponibilite.png)
+
+Prometheus et ses alertes ont identifié chaque panne (306). Loki et Tempo ne sont pas installés : les logs sont lus
+avec `kubectl logs`.
+
+## Étapes 307 à 311 : gestion d'incident
+
+```bash
+bash scripts/k8s/economie.sh pause
+bash scripts/k8s/activite-10-incident.sh
+```
+
+Une version défectueuse est livrée sur STAGING. L'alerte se déclenche après 196 secondes :
+
+![Alerte active](images/etape-308-alerte.png)
+
+Le [runbook](docs/runbooks/api-slo.md) conduit aux logs, qui donnent la cause. Le retour arrière rétablit ensuite
+le service :
+
+![Retour arrière et chronologie](images/etape-310-rollback.png)
+
+L'analyse complète est dans le [post-mortem](docs/post-mortems/2027-01-01-api-staging.md).
 
 ## 👤 Auteur
 

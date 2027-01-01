@@ -1,0 +1,11 @@
+[
+  {
+    "op": "add",
+    "path": "/spec/template/spec/containers/0/command",
+    "value": [
+      "node",
+      "-e",
+      "const skills = require('./data/skills'); Object.defineProperty(skills, 'toJSON', { value() { throw new Error('panne simulée') } }); require('./server');"
+    ]
+  }
+]
