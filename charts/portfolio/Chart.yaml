@@ -1,0 +1,6 @@
+apiVersion: v2
+name: portfolio
+description: DevSecOps Portfolio (frontend Next.js, API Express et PostgreSQL)
+type: application
+version: 0.1.0
+appVersion: "1883e97"

@@ -53,7 +53,9 @@
 | 6 | 136 à 143 | Déploiement sur K3s (VM, puis k3d) | Fait |
 | 7 | 147 à 169, 171 à 176 | Configuration, HTTPS, sondes, HPA, RBAC, réseau, Kyverno | Fait |
 | 7 | 144 à 146, 170, 177 à 189 | Ansible, Cilium, Gatekeeper, Vault, Falco | Théorie |
-| 8 | 190 à 242 | Helm, Kustomize, Argo CD, monitoring, traces, logs, ZAP, k6 | À faire |
+| 8 | 190 à 202 | Helm, Kustomize, images du registre | Fait |
+| 8 | 203 et 204 | Vérification des signatures par Kyverno | Théorie |
+| 8 | 205 à 242 | Argo CD, monitoring, traces, logs, ZAP, k6 | À faire |
 | 9 | 243 à 268 | Argo Rollouts, CloudNativePG, Velero, Keycloak, Istio, runners | À faire |
 | 10 | 269 à 311 | GitLab CI, Flux, Crossplane, kro, Backstage, DORA, FinOps, Chaos Mesh | À faire |
 

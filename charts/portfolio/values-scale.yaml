@@ -1,0 +1,5 @@
+# Étape 194 : plus de réplicas
+frontend:
+  replicas: 3
+api:
+  replicas: 2

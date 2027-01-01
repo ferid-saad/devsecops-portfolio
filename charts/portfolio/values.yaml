@@ -1,0 +1,28 @@
+# Étape 192 : valeurs modifiables sans toucher aux templates
+frontend:
+  image: ghcr.io/ferid-saad/devsecops-portfolio
+  tag: "1883e97"
+  replicas: 1
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: "1", memory: 384Mi }
+
+api:
+  image: ghcr.io/ferid-saad/devsecops-api
+  migrateImage: ghcr.io/ferid-saad/devsecops-api-migrate
+  tag: "1883e97"
+  replicas: 1
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+
+postgres:
+  storage: 1Gi
+
+ingress:
+  enabled: true
+  className: traefik
+  host: helm.portfolio.local
+
+# Secret créé avant l'installation : aucun mot de passe dans le chart
+existingSecret: portfolio-db
