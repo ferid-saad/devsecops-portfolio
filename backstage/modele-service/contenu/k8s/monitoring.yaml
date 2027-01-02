@@ -1,0 +1,10 @@
+# Prometheus lit les métriques du service toutes les 30 secondes
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ${{ values.nom }}
+spec:
+  selector:
+    matchLabels: { app: ${{ values.nom }} }
+  endpoints:
+    - { port: http, interval: 30s }

@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ${{ values.nom }}
+  labels: { app: ${{ values.nom }} }
+spec:
+  replicas: ${{ values.replicas }}
+  selector:
+    matchLabels: { app: ${{ values.nom }} }
+  template:
+    metadata:
+      labels: { app: ${{ values.nom }} }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: ${{ values.nom }}
+          image: ghcr.io/${{ values.proprietaire | lower }}/${{ values.depot | lower }}:VERSION
+          ports:
+            - { name: http, containerPort: 4000 }
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+          resources:
+            requests: { cpu: 25m, memory: 64Mi }
+            limits: { cpu: 250m, memory: 128Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ${{ values.nom }}
+  labels: { app: ${{ values.nom }} }
+spec:
+  selector: { app: ${{ values.nom }} }
+  ports:
+    - { name: http, port: 4000, targetPort: http }

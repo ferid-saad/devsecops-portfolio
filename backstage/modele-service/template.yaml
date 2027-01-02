@@ -1,0 +1,76 @@
+# Étapes 290 et 291 : crée un service déjà conforme aux règles du projet (Golden Path)
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: service-nodejs
+  title: Service Node.js DevSecOps
+  description: Dépôt Git avec Dockerfile, pipeline, Kubernetes et supervision
+  tags: [nodejs, docker, kubernetes]
+spec:
+  owner: guests
+  type: service
+  parameters:
+    - title: Service
+      required: [nom, description]
+      properties:
+        nom:
+          title: Nom
+          type: string
+          pattern: "^[a-z][a-z0-9-]{2,30}$"
+          description: Minuscules, chiffres et tirets
+        description:
+          title: Description
+          type: string
+        replicas:
+          title: Nombre de Pods
+          type: integer
+          default: 2
+          minimum: 1
+          maximum: 5
+    - title: Dépôt Git
+      required: [depot]
+      properties:
+        depot:
+          title: Emplacement
+          type: string
+          ui:field: RepoUrlPicker
+          ui:options:
+            allowedHosts: [github.com]
+  steps:
+    - id: fichiers
+      name: Générer les fichiers
+      action: fetch:template
+      input:
+        url: ./contenu
+        values:
+          nom: ${{ parameters.nom }}
+          description: ${{ parameters.description }}
+          replicas: ${{ parameters.replicas }}
+          proprietaire: ${{ (parameters.depot | parseRepoUrl).owner }}
+          depot: ${{ (parameters.depot | parseRepoUrl).repo }}
+    - id: pipeline
+      name: Ajouter le pipeline GitHub Actions
+      action: fetch:template
+      input:
+        url: ./pipeline
+        targetPath: ./.github/workflows
+    - id: publier
+      name: Créer le dépôt GitHub
+      action: publish:github
+      input:
+        repoUrl: ${{ parameters.depot }}
+        description: ${{ parameters.description }}
+        defaultBranch: main
+    - id: catalogue
+      name: Ajouter au catalogue
+      action: catalog:register
+      input:
+        repoContentsUrl: ${{ steps.publier.output.repoContentsUrl }}
+        catalogInfoPath: /catalog-info.yaml
+  output:
+    links:
+      - title: Dépôt GitHub
+        url: ${{ steps.publier.output.remoteUrl }}
+      - title: Voir dans le catalogue
+        icon: catalog
+        entityRef: ${{ steps.catalogue.output.entityRef }}

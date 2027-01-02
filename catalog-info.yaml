@@ -1,0 +1,79 @@
+# Étape 289 : éléments du projet dans le catalogue Backstage
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: portfolio
+  title: Portfolio DevSecOps
+  description: Site portfolio de Ferid Saad et sa chaîne DevSecOps
+  links:
+    - url: https://github.com/ferid-saad/devsecops-portfolio-gitops
+      title: Dépôt GitOps
+spec:
+  owner: guests
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: portfolio-frontend
+  title: Portfolio - Frontend
+  description: Interface Next.js
+  annotations:
+    github.com/project-slug: ferid-saad/devsecops-portfolio
+  tags: [nextjs, react]
+spec:
+  type: website
+  lifecycle: production
+  owner: guests
+  system: portfolio
+  dependsOn: ["component:portfolio-api"]
+  consumesApis: [portfolio-api]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: portfolio-api
+  title: Portfolio - API
+  description: API Express
+  annotations:
+    github.com/project-slug: ferid-saad/devsecops-portfolio
+  tags: [express, nodejs]
+spec:
+  type: service
+  lifecycle: production
+  owner: guests
+  system: portfolio
+  dependsOn: ["resource:portfolio-postgres"]
+  providesApis: [portfolio-api]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: portfolio-api
+  title: API du portfolio
+  description: Projets, compétences, parcours et messages de contact
+spec:
+  type: openapi
+  lifecycle: production
+  owner: guests
+  system: portfolio
+  definition: |
+    openapi: 3.0.3
+    info: { title: API du portfolio, version: 1.0.0 }
+    paths:
+      /api/health:
+        get: { summary: État de l'API, responses: { '200': { description: API disponible } } }
+      /api/projects:
+        get: { summary: Liste des projets, responses: { '200': { description: Projets } } }
+      /api/skills:
+        get: { summary: Liste des compétences, responses: { '200': { description: Compétences } } }
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: portfolio-postgres
+  title: Portfolio - PostgreSQL
+  description: Messages du formulaire de contact
+spec:
+  type: database
+  owner: guests
+  system: portfolio

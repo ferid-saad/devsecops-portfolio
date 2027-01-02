@@ -1,0 +1,38 @@
+# Configuration as Code : Jenkins est configuré sans passer par l'interface
+jenkins:
+  systemMessage: "Jenkins du projet DevSecOps Portfolio"
+  numExecutors: 1
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+jobs:
+  - script: |
+      def pipelines = [
+        'portfolio'       : 'activite-10',
+        'portfolio-echec' : 'demo-dependance-vulnerable',
+      ]
+      pipelines.each { nom, branche ->
+        pipelineJob(nom) {
+          description("Jenkinsfile de la branche " + branche)
+          logRotator { numToKeep(10) }
+          definition {
+            cpsScm {
+              scm {
+                git {
+                  remote { url('https://github.com/ferid-saad/devsecops-portfolio.git') }
+                  branch('*/' + branche)
+                }
+              }
+              scriptPath('Jenkinsfile')
+              lightweight(true)
+            }
+          }
+        }
+      }

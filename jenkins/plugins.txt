@@ -1,0 +1,7 @@
+configuration-as-code
+credentials-binding
+git
+job-dsl
+pipeline-graph-view
+timestamper
+workflow-aggregator

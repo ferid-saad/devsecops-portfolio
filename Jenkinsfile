@@ -9,6 +9,8 @@ pipeline {
     parameters {
         booleanParam(name: 'RUN_DEPENDENCY_CHECK', defaultValue: false,
                      description: 'Lancer OWASP Dependency-Check (long, demande le credential nvd-api-key)')
+        booleanParam(name: 'PUBLISH_HARBOR', defaultValue: false,
+                     description: 'Publier les images dans Harbor (demande le serveur admin-ansible)')
     }
 
     environment {
@@ -30,7 +32,7 @@ pipeline {
                     env.IMAGE_TAG = sh(script: 'git rev-parse --short=7 HEAD', returnStdout: true).trim()
                     currentBuild.displayName = "#${env.BUILD_NUMBER} ${env.IMAGE_TAG}"
                 }
-                sh 'mkdir -p reports'
+                sh 'rm -rf reports && mkdir -p -m 777 reports'
             }
         }
 
@@ -203,6 +205,7 @@ pipeline {
         }
 
         stage('Publish to Harbor') {
+            when { expression { params.PUBLISH_HARBOR } }
             steps {
                 withCredentials([
                     usernamePassword(

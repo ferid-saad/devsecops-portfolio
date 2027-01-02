@@ -1,0 +1,44 @@
+# Jenkins local dans Docker Desktop
+# Les pipelines utilisent leur propre Docker (docker-in-docker), séparé de celui du PC
+name: jenkins-portfolio
+
+services:
+  docker:
+    image: docker:29-dind
+    privileged: true # nécessaire à docker-in-docker : laboratoire local uniquement
+    # 1000 : groupe de l'utilisateur jenkins, seul autre compte à utiliser ce Docker
+    command: ["dockerd", "--host=unix:///var/run/docker.sock", "--host=unix:///run/partage/docker.sock", "--group=1000"]
+    ports:
+      - "127.0.0.1:8088:8080" # interface de Jenkins, accessible seulement depuis ce PC
+    volumes:
+      - jenkins_home:/var/jenkins_home # même chemin que dans Jenkins, pour les montages -v
+      - docker_data:/var/lib/docker
+      - docker_socket:/run/partage
+    healthcheck:
+      # Donne aussi le volume partagé à l'utilisateur jenkins avant son démarrage
+      test: ["CMD-SHELL", "chown 1000:1000 /var/jenkins_home && docker info"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  jenkins:
+    build: .
+    image: jenkins-portfolio:local
+    # Même réseau : les ports ouverts par les tests sont joignables sur 127.0.0.1
+    network_mode: "service:docker"
+    environment:
+      CASC_JENKINS_CONFIG: /usr/share/jenkins/casc.yaml
+      DOCKER_HOST: unix:///run/partage/docker.sock
+      JAVA_OPTS: -Xmx768m -Djenkins.install.runSetupWizard=false
+      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:?Définir le mot de passe avant le démarrage}
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - docker_socket:/run/partage
+    depends_on:
+      docker:
+        condition: service_healthy
+
+volumes:
+  jenkins_home:
+  docker_data:
+  docker_socket:
